@@ -18,7 +18,7 @@ func TestMonitorConfigurationVariants(t *testing.T) {
 	want := []string{
 		"metric", "log", "trace", "anomaly-log", "anomaly-metric",
 		"anomaly-trace", "log-error-pattern", "certificate-expiry",
-		"log-error-pattern-increase", "anomaly-rum", "rum", "faulty-deployment",
+		"log-error-pattern-increase", "anomaly-rum", "rum", "promql", "faulty-deployment",
 		"k8s-faulty-deployment",
 	}
 	if len(got) != len(want) {
