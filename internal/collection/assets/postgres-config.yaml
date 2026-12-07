@@ -278,6 +278,7 @@ receivers:
             value_type: int
         sql: SELECT * FROM otel.pg_wal()
   sql_query/postgresql_top_queries:
+    collection_interval: 10s
     datasource: host=__PG_CONNECT_HOST__ port=__PG_PORT__ dbname=__PG_DATABASE__ user=__PG_USER__ sslmode=__PG_SSLMODE__
     driver: postgres
     queries:
