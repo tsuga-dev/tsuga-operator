@@ -24,7 +24,7 @@ spec:
       traces: [otlp_http/backup]
 ```
 
-The exporter is passed to the collector as written. The Secret must exist in the collector namespace. The operator does not validate the exporter's own settings.
+The exporter is passed to the collector as written, so it batches only if you set `sending_queue.batch` on it (`batch: {}` takes the collector defaults). The Secret must exist in the collector namespace. The operator does not validate the exporter's own settings.
 
 Treat edit rights on TsugaCollectorConfig like read access to Secrets in `collectorNamespace`: exporter configs can send any env value to any endpoint.
 

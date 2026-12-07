@@ -17,7 +17,7 @@ Each field is a map keyed by component or pipeline name, with the component's ow
 An added component does nothing until a pipeline uses it. Wire it with one of:
 
 - `extraPipelines`, which adds whole pipelines.
-- `pipelineReceivers`, `pipelineProcessors` and `pipelineExporters`, which take `traces`, `metrics`, `logs` and `profiles` lists. Each name is added to every pipeline named after the signal or starting with `<signal>/`, which includes your own `extraPipelines` such as `logs/audit`. `pipelineExporters` names an entry in `extraExporters` or `extraConnectors`, or a connector already in the config such as `span_metrics`. Processors are inserted just before `batch` in each matching pipeline, or appended last in a pipeline without `batch`, so filters and transforms run before data is batched. The kube-stack chart appends them after `batch` instead. Names already in a pipeline are skipped.
+- `pipelineReceivers`, `pipelineProcessors` and `pipelineExporters`, which take `traces`, `metrics`, `logs` and `profiles` lists. Each name is added to every pipeline named after the signal or starting with `<signal>/`, which includes your own `extraPipelines` such as `logs/audit`. `pipelineExporters` names an entry in `extraExporters` or `extraConnectors`, or a connector already in the config such as `span_metrics`. Processors are appended last in each matching pipeline. In a pipeline that still lists a `batch` processor they go just before it, so filters and transforms run before data is batched. Names already in a pipeline are skipped.
 - `serviceExtensions`, which appends extension names to `service.extensions`.
 
 ## Reading host files
@@ -34,7 +34,6 @@ spec:
     extraPipelines:
       logs/audit:
         receivers: [file_log/audit]
-        processors: [batch]
         exporters: [otlp_http/tsuga]
 ```
 
@@ -137,18 +136,17 @@ spec:
           protocols:
             grpc:
               endpoint: 0.0.0.0:4317
-      processors:
-        batch: {}
       exporters:
         otlp_http/tsuga:
           endpoint: __TSUGA_ENDPOINT__
           headers:
             Authorization: Bearer ${env:TSUGA_API_KEY}
+          sending_queue:
+            batch: {}
       service:
         pipelines:
           traces:
             receivers: [otlp]
-            processors: [batch]
             exporters: [otlp_http/tsuga]
 ```
 

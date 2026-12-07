@@ -97,9 +97,10 @@ func RenderCustomCollector(name, namespace string, spec v1alpha1.TsugaCollectorS
 	}
 	if exporter {
 		nestedMap(config, fieldExporters)[customExporterName] = map[string]interface{}{
-			"endpoint":    agentGRPCEndpoint,
-			"compression": "gzip",
-			"tls":         map[string]interface{}{"insecure": true},
+			"endpoint":      agentGRPCEndpoint,
+			"compression":   "gzip",
+			"tls":           map[string]interface{}{"insecure": true},
+			"sending_queue": map[string]interface{}{"batch": map[string]interface{}{}},
 		}
 	}
 	if ptr.Deref(spec.SelfTelemetry, true) {
@@ -149,17 +150,13 @@ func hasType(list []interface{}, typ string) bool {
 	return slices.ContainsFunc(stringSlice(list), func(id string) bool { return componentType(id) == typ })
 }
 
-// addDefaultProcessors puts memory_limiter first and batch last unless the
-// pipeline already has a processor of that type.
+// addDefaultProcessors puts memory_limiter first unless the pipeline already
+// has a processor of that type. Batching happens in the exporter.
 func addDefaultProcessors(pipeline map[string]interface{}) {
 	list := sliceOf(pipeline[fieldProcessors])
 	if !hasType(list, memoryLimiterName) {
-		list = append([]interface{}{memoryLimiterName}, list...)
+		pipeline[fieldProcessors] = append([]interface{}{memoryLimiterName}, list...)
 	}
-	if !hasType(list, batchName) {
-		list = append(list, batchName)
-	}
-	pipeline[fieldProcessors] = list
 }
 
 // defineReferencedProcessors defines memory_limiter and batch when a pipeline

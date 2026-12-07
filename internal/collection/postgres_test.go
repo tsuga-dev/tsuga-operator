@@ -120,8 +120,8 @@ func TestRenderPostgresCollectorExportsToAgent(t *testing.T) {
 		t.Fatalf("otlp exporter endpoint = %q", endpoint)
 	}
 	processors, _, _ := unstructured.NestedStringSlice(obj.Object, "spec", "config", "service", "pipelines", "metrics", "processors")
-	if !slices.Equal(processors, []string{"memory_limiter", "resource/postgres", "batch"}) {
-		t.Fatalf("metrics processors = %v, want memory_limiter, resource/postgres, batch", processors)
+	if !slices.Equal(processors, []string{"memory_limiter", "resource/postgres"}) {
+		t.Fatalf("metrics processors = %v, want memory_limiter, resource/postgres", processors)
 	}
 	attrs, _, _ := unstructured.NestedSlice(obj.Object, "spec", "config", "processors", "resource/postgres", "attributes")
 	got := map[string]interface{}{}

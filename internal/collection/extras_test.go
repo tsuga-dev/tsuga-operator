@@ -103,8 +103,8 @@ func TestPipelineReceiversAndProcessors(t *testing.T) {
 		t.Errorf("logs receivers = %v", got)
 	}
 	got := pipelineList(t, config, "traces", "processors")
-	if !slices.Equal(got[len(got)-2:], []string{"filter/health", "batch"}) {
-		t.Errorf("traces processors = %v, want filter/health before batch", got)
+	if got[len(got)-1] != "filter/health" {
+		t.Errorf("traces processors = %v, want filter/health last", got)
 	}
 	if slices.Contains(pipelineList(t, config, "metrics", "receivers"), "filelog/custom") {
 		t.Error("metrics pipeline got a logs receiver")
@@ -118,17 +118,19 @@ func TestPipelineProcessorsReachLogsEvents(t *testing.T) {
 	config := collectorConfig(t, cfg, gatewayName)
 	for _, p := range []string{"logs", "logs/events"} {
 		got := pipelineList(t, config, p, "processors")
-		if !slices.Equal(got[len(got)-2:], []string{"filter/noise", "batch"}) {
+		if got[len(got)-1] != "filter/noise" {
 			t.Errorf("%s processors = %v", p, got)
 		}
 	}
 }
 
+// An extraPipeline written for older versions can still list batch.
 func TestPipelineProcessorsKeepOrderBeforeBatch(t *testing.T) {
 	cfg := effective()
 	cfg.Agent.ExtraProcessors = rawJSON(`{"filter/a":{},"transform/b":{}}`)
+	cfg.Agent.ExtraPipelines = rawJSON(`{"logs/legacy":{"receivers":["otlp"],"processors":["batch"],"exporters":["otlp_http/tsuga"]}}`)
 	cfg.Agent.PipelineProcessors.Logs = []string{"filter/a", "transform/b"}
-	got := pipelineList(t, collectorConfig(t, cfg, agentName), "logs", "processors")
+	got := pipelineList(t, collectorConfig(t, cfg, agentName), "logs/legacy", "processors")
 	if !slices.Equal(got[len(got)-3:], []string{"filter/a", "transform/b", "batch"}) {
 		t.Errorf("logs processors = %v", got)
 	}

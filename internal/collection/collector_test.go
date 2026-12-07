@@ -782,7 +782,7 @@ func TestRenderGatewayCollectsWarningEvents(t *testing.T) {
 		t.Fatal("events must not replay the retained window on restart")
 	}
 	procs, _, _ := unstructured.NestedStringSlice(gw.Object, "spec", "config", "service", "pipelines", "logs/events", "processors")
-	if !slices.Equal(procs, []string{"memory_limiter", "transform/k8s_event_severity", "resource", "batch"}) {
+	if !slices.Equal(procs, []string{"memory_limiter", "transform/k8s_event_severity", "resource"}) {
 		t.Fatalf("unexpected logs/events processors %v", procs)
 	}
 }

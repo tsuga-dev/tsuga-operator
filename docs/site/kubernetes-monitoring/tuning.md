@@ -33,7 +33,7 @@ spec:
 - `agent.collectLogs: false` stops reading pod logs from `/var/log/pods` but keeps the logs pipeline for OTLP logs. With it off, `fileLog` and `collectOtelLogs` have no effect.
 - `fileLog` is the pod-log receiver: keep its `include` globs under `/var/log/pods`. To read other host files, add a receiver on the agent that reads them under `/hostfs`, where the host filesystem is always mounted; see [Custom collector config](custom-config.md).
 - `agent.collectOtelLogs: true` collects the collectors' own logs, which are excluded by default.
-- `batch.sendBatchSize`, `batch.sendBatchMaxSize` and `batch.timeout` apply to the agent, gateway and scraper.
+- `batch.sendBatchSize`, `batch.sendBatchMaxSize` and `batch.timeout` tune the batching of the Tsuga exporter (`sending_queue.batch`: `min_size`, `max_size` and `flush_timeout`) on the agent, gateway and scraper. They do not apply to exporters you add.
 
 ## GKE Autopilot
 
@@ -155,7 +155,7 @@ List the detectors that match where you run:
 - The gateway and the Prometheus scraper run on one node but collect cluster-wide data (`k8s_cluster`, `k8s_objects`, scrape targets on any node, unless `prometheus.nodeLocal` moves annotation scraping to the agent). With `ec2`, `azure` or `gcp` they add their own node's `host.*` and `cloud.availability_zone` to everything they send, as the kube-stack chart does. Views that group by `host.name` show that data under the gateway's or scraper's node.
 - On EC2 with IMDSv2 and a hop limit of 1 (the Karpenter EC2NodeClass default), collectors on pod networking cannot reach IMDS: the gateway, the scraper, the profiler, and the agent unless `agent.hostNetwork: true`. `ec2` and `eks` then return only `cloud.provider` and `cloud.platform`, without error. Set the node's metadata hop limit to 2 to get region, account and host on every collector.
 
-Redaction masks credentials in the agent's traces, metrics and logs, `extraPipelines` included. It runs before `batch` (last in a pipeline without `batch`), on the agent only; the gateway, scraper and profiler are not covered. `resourceDetection` covers `extraPipelines` too.
+Redaction masks credentials in the agent's traces, metrics and logs, `extraPipelines` included. It runs last in each pipeline (before `batch` in a pipeline that still lists it), on the agent only; the gateway, scraper and profiler are not covered. `resourceDetection` covers `extraPipelines` too.
 
 ```yaml
 spec:

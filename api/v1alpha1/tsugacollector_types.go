@@ -12,7 +12,8 @@ type TsugaCollectorSpec struct {
 	// Adds an otlp/tsuga-agent exporter, which sends to the node agent, to
 	// every pipeline that does not pass its data to a forward, routing,
 	// failover, round_robin or datadog connector. The agent adds the
-	// Tsuga credentials and cluster enrichment.
+	// Tsuga credentials and cluster enrichment. The exporter batches with the
+	// collector defaults (sending_queue.batch).
 	// +kubebuilder:default=true
 	// +optional
 	TsugaExporter *bool `json:"tsugaExporter,omitempty"`
@@ -21,9 +22,9 @@ type TsugaCollectorSpec struct {
 	// +kubebuilder:default=true
 	// +optional
 	SelfTelemetry *bool `json:"selfTelemetry,omitempty"`
-	// Puts memory_limiter first and batch last in every pipeline that does
-	// not pass its data to a forward, routing, failover, round_robin or datadog
-	// connector and has none of that type yet.
+	// Puts memory_limiter first in every pipeline that does not pass its data
+	// to a forward, routing, failover, round_robin or datadog connector and
+	// has none of that type yet.
 	// +kubebuilder:default=true
 	// +optional
 	DefaultProcessors *bool `json:"defaultProcessors,omitempty"`

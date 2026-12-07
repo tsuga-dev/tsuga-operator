@@ -286,8 +286,8 @@ type CollectorTuning struct {
 	// Extra receiver names to add to this collector's pipelines, per signal.
 	// +optional
 	PipelineReceivers PipelineComponents `json:"pipelineReceivers,omitempty"`
-	// Extra processor names inserted before batch in this collector's
-	// pipelines (last in a pipeline without batch), per signal.
+	// Extra processor names appended to this collector's pipelines, per
+	// signal; in a pipeline that lists batch, they go just before it.
 	// +optional
 	PipelineProcessors PipelineComponents `json:"pipelineProcessors,omitempty"`
 	// Extension names appended to service.extensions.
@@ -569,6 +569,9 @@ type TsugaCollectorConfigSpec struct {
 	Profiling ProfilingSpec `json:"profiling,omitempty"`
 	// +optional
 	K8sAttributes K8sAttributesSpec `json:"k8sAttributes,omitempty"`
+	// Batching of the Tsuga exporter (sending_queue.batch) on the agent,
+	// gateway and scraper: sendBatchSize sets min_size, sendBatchMaxSize
+	// max_size and timeout flush_timeout.
 	// +optional
 	Batch BatchSpec `json:"batch,omitempty"`
 	// OTel Collector image override (defaults handled by the OTel Operator when empty).

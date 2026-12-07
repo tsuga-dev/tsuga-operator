@@ -164,13 +164,24 @@ func TestBatchSettings(t *testing.T) {
 	cfg := allCollectorsOn()
 	cfg.Batch = v1alpha1.BatchSpec{SendBatchSize: ptr.To(int32(1000)), SendBatchMaxSize: ptr.To(int32(2000)), Timeout: "5s"}
 	for _, name := range []string{agentName, gatewayName, scraperName} {
-		batch := configField(t, collectorConfig(t, cfg, name), "processors", "batch").(map[string]interface{})
-		if toFloat(t, batch["send_batch_size"]) != 1000 || toFloat(t, batch["send_batch_max_size"]) != 2000 || batch["timeout"] != "5s" {
+		batch := configField(t, collectorConfig(t, cfg, name), "exporters", tsugaExporter, "sending_queue", "batch").(map[string]interface{})
+		if toFloat(t, batch["min_size"]) != 1000 || toFloat(t, batch["max_size"]) != 2000 || batch["flush_timeout"] != "5s" {
 			t.Errorf("%s batch = %v", name, batch)
 		}
 	}
-	if configField(t, collectorConfig(t, cfg, profilerName), "processors", "batch") != nil {
-		t.Fatal("profiler gained a batch processor")
+	if configField(t, collectorConfig(t, cfg, profilerName), "exporters", tsugaExporter, "sending_queue") != nil {
+		t.Fatal("profiler exporter gained a sending_queue")
+	}
+}
+
+func TestBatchZeroTimeoutFlushesImmediately(t *testing.T) {
+	cfg := allCollectorsOn()
+	cfg.Batch = v1alpha1.BatchSpec{SendBatchSize: ptr.To(int32(1000)), Timeout: "0s"}
+	for _, name := range []string{agentName, gatewayName, scraperName} {
+		batch := configField(t, collectorConfig(t, cfg, name), "exporters", tsugaExporter, "sending_queue", "batch").(map[string]interface{})
+		if _, ok := batch["flush_timeout"]; ok || toFloat(t, batch["min_size"]) != 0 {
+			t.Errorf("%s batch = %v", name, batch)
+		}
 	}
 }
 
@@ -622,7 +633,7 @@ func TestResourceDetectionPosition(t *testing.T) {
 		}
 	}
 	agentMetrics := pipelineList(t, collectorConfig(t, cfg, agentName), "metrics", "processors")
-	wantMetrics := []string{"memory_limiter", "cumulative_to_delta", "resource_detection", "k8s_attributes", "resource", "resource/node", "batch"}
+	wantMetrics := []string{"memory_limiter", "cumulative_to_delta", "resource_detection", "k8s_attributes", "resource", "resource/node"}
 	if !reflect.DeepEqual(agentMetrics, wantMetrics) {
 		t.Fatalf("agent metrics processors = %v", agentMetrics)
 	}
@@ -638,7 +649,7 @@ func TestRedactionAfterPipelineProcessors(t *testing.T) {
 	cfg.Agent.ExtraProcessors = rawJSON(`{"filter/health":{}}`)
 	cfg.Agent.PipelineProcessors.Traces = []string{"filter/health"}
 	got := pipelineList(t, collectorConfig(t, cfg, agentName), "traces", "processors")
-	if !slices.Equal(got[len(got)-3:], []string{"filter/health", "redaction", "batch"}) {
+	if !slices.Equal(got[len(got)-2:], []string{"filter/health", "redaction"}) {
 		t.Errorf("traces processors = %v", got)
 	}
 }
@@ -673,8 +684,7 @@ func TestRedactionPosition(t *testing.T) {
 	config := collectorConfig(t, cfg, agentName)
 	for _, p := range []string{"traces", "metrics", "logs"} {
 		got := pipelineList(t, config, p, "processors")
-		i := slices.Index(got, "redaction")
-		if i < 1 || got[i+1] != "batch" {
+		if got[len(got)-1] != "redaction" {
 			t.Fatalf("agent %s processors = %v", p, got)
 		}
 	}
@@ -702,7 +712,7 @@ func TestEnrichmentCoversExtraPipelines(t *testing.T) {
 	for p, want := range map[string][]string{
 		"logs/plain":   {"resource_detection", "filter/x", "redaction"},
 		"logs/batched": {"resource_detection", "filter/x", "redaction", "batch"},
-		"logs":         {"memory_limiter", "resource_detection", "k8s_attributes", "resource", "resource/node", "filter/x", "redaction", "batch"},
+		"logs":         {"memory_limiter", "resource_detection", "k8s_attributes", "resource", "resource/node", "filter/x", "redaction"},
 	} {
 		if got := pipelineList(t, config, p, "processors"); !reflect.DeepEqual(got, want) {
 			t.Errorf("%s processors = %v, want %v", p, got, want)

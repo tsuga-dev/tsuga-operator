@@ -128,12 +128,9 @@ receivers:
         endpoint: ${env:MY_POD_IP}:4318
 
 processors:
-  batch:
-    # Trigger a send when the batch reaches 5000 items.
-    send_batch_size: 5000
-    # Enforce a hard limit of 5000 items per batch. This prevents the
-    # timeout from creating a massive batch that would be rejected.
-    send_batch_max_size: 5000
+  # Unused by the built-in pipelines, which batch in the exporter. Kept so
+  # extraPipelines written for older versions that list batch still start.
+  batch: {}
   k8s_attributes:
     extract:
       metadata:
@@ -193,6 +190,12 @@ exporters:
       Authorization: Bearer ${env:TSUGA_API_KEY}
     encoding: json
     compression: gzip
+    sending_queue:
+      batch:
+        # Send at 5000 items and split anything larger, so a flush after
+        # the timeout cannot build a batch the intake would reject.
+        min_size: 5000
+        max_size: 5000
 connectors:
   span_metrics:
     # Cumulative keeps re-exporting a series after its spans stop, which
@@ -216,7 +219,6 @@ service:
         - k8s_attributes
         - resource
         - resource/node
-        - batch
       exporters:
         - otlp_http/tsuga
     metrics:
@@ -231,7 +233,6 @@ service:
         - k8s_attributes
         - resource
         - resource/node
-        - batch
       exporters:
         - otlp_http/tsuga
     traces:
@@ -242,7 +243,6 @@ service:
         - k8s_attributes
         - resource
         - resource/node
-        - batch
       exporters:
         - otlp_http/tsuga
         - span_metrics

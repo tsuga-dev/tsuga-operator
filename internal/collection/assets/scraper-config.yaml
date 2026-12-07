@@ -36,9 +36,9 @@ receivers:
               replacement: $1:$2
               target_label: __address__
 processors:
-  batch:
-    send_batch_size: 5000
-    send_batch_max_size: 5000
+  # Unused by the built-in pipelines, which batch in the exporter. Kept so
+  # extraPipelines written for older versions that list batch still start.
+  batch: {}
   memory_limiter:
     check_interval: 5s
     limit_percentage: 80
@@ -93,6 +93,12 @@ exporters:
       Authorization: Bearer ${env:TSUGA_API_KEY}
     encoding: json
     compression: gzip
+    sending_queue:
+      batch:
+        # Send at 5000 items and split anything larger, so a flush after
+        # the timeout cannot build a batch the intake would reject.
+        min_size: 5000
+        max_size: 5000
 service:
   extensions:
     - health_check
@@ -105,7 +111,6 @@ service:
         - cumulative_to_delta
         - k8s_attributes
         - resource
-        - batch
       exporters:
         - otlp_http/tsuga
   telemetry:

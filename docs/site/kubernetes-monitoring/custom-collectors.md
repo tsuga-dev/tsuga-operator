@@ -36,9 +36,9 @@ All three toggles default to `true`. None of them replaces anything your spec al
 
 | Toggle | Adds |
 | --- | --- |
-| `tsugaExporter` | An `otlp/tsuga-agent` exporter pointing at the node agent's OTLP/gRPC port, appended to every pipeline. The agent adds the Tsuga credentials and cluster enrichment, so no API key is needed in your namespace. |
+| `tsugaExporter` | An `otlp/tsuga-agent` exporter pointing at the node agent's OTLP/gRPC port, appended to every pipeline. The agent adds the Tsuga credentials and cluster enrichment, so no API key is needed in your namespace. The exporter batches with the collector defaults (`sending_queue.batch: {}`). |
 | `selfTelemetry` | A `service.telemetry.metrics` reader that sends the collector's internal metrics to the agent with delta temporality. Skipped when you set `service.telemetry.metrics` yourself. |
-| `defaultProcessors` | `memory_limiter` first and `batch` last in every pipeline. A pipeline that already has a processor of that type, such as `memory_limiter/custom` or `batch/big`, gets none added, and your own `memory_limiter` or `batch` settings are kept. |
+| `defaultProcessors` | `memory_limiter` first in every pipeline. A pipeline that already has one, such as `memory_limiter/custom`, gets none added, and your own `memory_limiter` settings are kept. Batching is done by exporters: set `sending_queue.batch` on exporters you define. |
 
 A pipeline that exports to a connector which another pipeline of the same signal receives from, such as `forward`, `routing`, `failover` or `round_robin`, is left alone by `tsugaExporter` and `defaultProcessors`, so that data is processed and exported by the pipeline it ends up in. A pipeline feeding a connector that turns it into another signal, such as `spanmetrics`, `count` or `datadog`, still exports its own data.
 

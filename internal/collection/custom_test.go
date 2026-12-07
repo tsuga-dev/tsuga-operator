@@ -152,7 +152,7 @@ func TestRenderCustomCollectorDefaultProcessors(t *testing.T) {
 	    "logs/a": {"receivers": ["otlp"], "processors": ["transform/hw"]},
 	    "logs/b": {"receivers": ["otlp"], "processors": ["batch", "x"]}
 	  }}}}`, onlyToggle("processors"))
-	if got := pipelineField(t, obj, "logs/a", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter", "transform/hw", "batch"}) {
+	if got := pipelineField(t, obj, "logs/a", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter", "transform/hw"}) {
 		t.Fatalf("logs/a processors = %v", got)
 	}
 	if got := pipelineField(t, obj, "logs/b", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter", "batch", "x"}) {
@@ -197,7 +197,7 @@ func TestRenderCustomCollectorDefaultProcessorsKeepUserBodies(t *testing.T) {
 	if !reflect.DeepEqual(processors["batch"], map[string]interface{}{"send_batch_size": int64(1000)}) {
 		t.Fatalf("batch = %#v", processors["batch"])
 	}
-	if got := pipelineField(t, obj, "metrics", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter", "batch"}) {
+	if got := pipelineField(t, obj, "metrics", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter"}) {
 		t.Fatalf("processors = %v", got)
 	}
 }
@@ -212,7 +212,12 @@ func TestRenderCustomCollectorTsugaExporter(t *testing.T) {
 	    "traces": {"receivers": ["otlp"], "exporters": ["otlp/tsuga-agent"]}
 	  }}}}`, onlyToggle("exporter"))
 	exporter, _, _ := unstructured.NestedMap(obj.Object, "spec", "config", "exporters", "otlp/tsuga-agent")
-	want := map[string]interface{}{"endpoint": testCustomGRPC, "compression": "gzip", "tls": map[string]interface{}{"insecure": true}}
+	want := map[string]interface{}{
+		"endpoint":      testCustomGRPC,
+		"compression":   "gzip",
+		"tls":           map[string]interface{}{"insecure": true},
+		"sending_queue": map[string]interface{}{"batch": map[string]interface{}{}},
+	}
 	if !reflect.DeepEqual(exporter, want) {
 		t.Fatalf("exporter = %#v", exporter)
 	}
@@ -244,7 +249,7 @@ func TestRenderCustomCollectorSkipsConnectorPipelines(t *testing.T) {
 	if got := pipelineField(t, obj, "logs/out", "exporters"); !reflect.DeepEqual(got, []string{"otlp/tsuga-agent"}) {
 		t.Fatalf("logs/out exporters = %v", got)
 	}
-	if got := pipelineField(t, obj, "logs/out", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter", "batch"}) {
+	if got := pipelineField(t, obj, "logs/out", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter"}) {
 		t.Fatalf("logs/out processors = %v", got)
 	}
 }
@@ -433,7 +438,7 @@ func TestRenderCustomCollectorExportsSourceOfDerivingConnector(t *testing.T) {
 	if got := pipelineField(t, obj, "traces", "exporters"); !reflect.DeepEqual(got, []string{"spanmetrics", "otlp/tsuga-agent"}) {
 		t.Fatalf("traces exporters = %v", got)
 	}
-	if got := pipelineField(t, obj, "traces", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter", "batch"}) {
+	if got := pipelineField(t, obj, "traces", "processors"); !reflect.DeepEqual(got, []string{"memory_limiter"}) {
 		t.Fatalf("traces processors = %v", got)
 	}
 	if got := pipelineField(t, obj, "metrics/spanmetrics", "exporters"); !reflect.DeepEqual(got, []string{"otlp/tsuga-agent"}) {

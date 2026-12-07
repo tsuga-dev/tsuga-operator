@@ -402,15 +402,16 @@ processors:
       - key: server.port
         value: __PG_PORT__
         action: upsert
-  batch:
-    send_batch_max_size: 5000
-    send_batch_size: 5000
 exporters:
   otlp:
     compression: gzip
     endpoint: __AGENT_ENDPOINT__
     tls:
       insecure: true
+    sending_queue:
+      batch:
+        min_size: 5000
+        max_size: 5000
 service:
   pipelines:
     metrics:
@@ -419,7 +420,6 @@ service:
       processors:
         - memory_limiter
         - resource/postgres
-        - batch
       receivers:
         - postgresql
         - sql_query/postgresql_top_queries

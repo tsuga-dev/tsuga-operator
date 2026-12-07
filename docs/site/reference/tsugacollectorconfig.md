@@ -194,7 +194,7 @@ Required is relative to the containing object. Defaults inside optional objects 
 | `spec.agent.pipelineExporters.metrics` | array of string | No | — | —  |
 | `spec.agent.pipelineExporters.profiles` | array of string | No | — | —  |
 | `spec.agent.pipelineExporters.traces` | array of string | No | — | —  |
-| `spec.agent.pipelineProcessors` | object | No | — | Extra processor names inserted before batch in this collector's pipelines (last in a pipeline without batch), per signal.  |
+| `spec.agent.pipelineProcessors` | object | No | — | Extra processor names appended to this collector's pipelines, per signal; in a pipeline that lists batch, they go just before it.  |
 | `spec.agent.pipelineProcessors.logs` | array of string | No | — | —  |
 | `spec.agent.pipelineProcessors.metrics` | array of string | No | — | —  |
 | `spec.agent.pipelineProcessors.profiles` | array of string | No | — | —  |
@@ -224,7 +224,7 @@ Required is relative to the containing object. Defaults inside optional objects 
 | `spec.agent.tolerations[].tolerationSeconds` | integer | No | — | TolerationSeconds represents the period of time the toleration (which must be of effect NoExecute, otherwise this field is ignored) tolerates the taint. By default, it is not set, which means tolerate the taint forever (do not evict). Zero and negative values will be treated as 0 (evict immediately) by the system.  |
 | `spec.agent.tolerations[].value` | string | No | — | Value is the taint value the toleration matches to. If the operator is Exists, the value should be empty, otherwise just a regular string.  |
 | `spec.agent.traces` | boolean | Yes | `true` | —  |
-| `spec.batch` | object | No | — | —  |
+| `spec.batch` | object | No | — | Batching of the Tsuga exporter (sending_queue.batch) on the agent, gateway and scraper: sendBatchSize sets min_size, sendBatchMaxSize max_size and timeout flush_timeout.  |
 | `spec.batch.sendBatchMaxSize` | integer | No | — | — minimum: `0` |
 | `spec.batch.sendBatchSize` | integer | No | — | — minimum: `0` |
 | `spec.batch.timeout` | string | No | — | — pattern: `"^[0-9]+(ms&#124;s&#124;m&#124;h)$"` |
@@ -303,7 +303,7 @@ Required is relative to the containing object. Defaults inside optional objects 
 | `spec.gateway.pipelineExporters.metrics` | array of string | No | — | —  |
 | `spec.gateway.pipelineExporters.profiles` | array of string | No | — | —  |
 | `spec.gateway.pipelineExporters.traces` | array of string | No | — | —  |
-| `spec.gateway.pipelineProcessors` | object | No | — | Extra processor names inserted before batch in this collector's pipelines (last in a pipeline without batch), per signal.  |
+| `spec.gateway.pipelineProcessors` | object | No | — | Extra processor names appended to this collector's pipelines, per signal; in a pipeline that lists batch, they go just before it.  |
 | `spec.gateway.pipelineProcessors.logs` | array of string | No | — | —  |
 | `spec.gateway.pipelineProcessors.metrics` | array of string | No | — | —  |
 | `spec.gateway.pipelineProcessors.profiles` | array of string | No | — | —  |
@@ -388,7 +388,7 @@ Required is relative to the containing object. Defaults inside optional objects 
 | `spec.profiling.pipelineExporters.metrics` | array of string | No | — | —  |
 | `spec.profiling.pipelineExporters.profiles` | array of string | No | — | —  |
 | `spec.profiling.pipelineExporters.traces` | array of string | No | — | —  |
-| `spec.profiling.pipelineProcessors` | object | No | — | Extra processor names inserted before batch in this collector's pipelines (last in a pipeline without batch), per signal.  |
+| `spec.profiling.pipelineProcessors` | object | No | — | Extra processor names appended to this collector's pipelines, per signal; in a pipeline that lists batch, they go just before it.  |
 | `spec.profiling.pipelineProcessors.logs` | array of string | No | — | —  |
 | `spec.profiling.pipelineProcessors.metrics` | array of string | No | — | —  |
 | `spec.profiling.pipelineProcessors.profiles` | array of string | No | — | —  |
@@ -470,7 +470,7 @@ Required is relative to the containing object. Defaults inside optional objects 
 | `spec.prometheus.pipelineExporters.metrics` | array of string | No | — | —  |
 | `spec.prometheus.pipelineExporters.profiles` | array of string | No | — | —  |
 | `spec.prometheus.pipelineExporters.traces` | array of string | No | — | —  |
-| `spec.prometheus.pipelineProcessors` | object | No | — | Extra processor names inserted before batch in this collector's pipelines (last in a pipeline without batch), per signal.  |
+| `spec.prometheus.pipelineProcessors` | object | No | — | Extra processor names appended to this collector's pipelines, per signal; in a pipeline that lists batch, they go just before it.  |
 | `spec.prometheus.pipelineProcessors.logs` | array of string | No | — | —  |
 | `spec.prometheus.pipelineProcessors.metrics` | array of string | No | — | —  |
 | `spec.prometheus.pipelineProcessors.profiles` | array of string | No | — | —  |

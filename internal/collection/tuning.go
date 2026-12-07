@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"k8s.io/utils/ptr"
 	"sigs.k8s.io/yaml"
@@ -434,20 +435,30 @@ func setHealthCheckEndpoint(c map[string]interface{}, endpoint string) {
 	}
 }
 
+// tuneBatch applies spec.batch to the Tsuga exporter's sending_queue batching:
+// sendBatchSize is min_size, sendBatchMaxSize max_size, timeout flush_timeout.
+// A zero timeout meant "send immediately" to the batch processor, but exporter
+// batching rejects a zero flush_timeout, so it becomes min_size 0 instead.
 func tuneBatch(c map[string]interface{}, b v1alpha1.BatchSpec) {
-	batch, ok := asMap(nestedMap(c, "processors")["batch"])
+	exporter := asMapOrEmpty(nestedMap(c, "exporters")[tsugaExporter])
+	batch, ok := asMap(asMapOrEmpty(exporter["sending_queue"])["batch"])
 	if !ok {
 		return
 	}
 	if b.SendBatchSize != nil {
-		batch["send_batch_size"] = int64(*b.SendBatchSize)
+		batch["min_size"] = int64(*b.SendBatchSize)
 	}
 	if b.SendBatchMaxSize != nil {
-		batch["send_batch_max_size"] = int64(*b.SendBatchMaxSize)
+		batch["max_size"] = int64(*b.SendBatchMaxSize)
 	}
-	if b.Timeout != "" {
-		batch["timeout"] = b.Timeout
+	if b.Timeout == "" {
+		return
 	}
+	if d, err := time.ParseDuration(b.Timeout); err == nil && d == 0 {
+		batch["min_size"] = int64(0)
+		return
+	}
+	batch["flush_timeout"] = b.Timeout
 }
 
 func k8sAttributesExtract(c map[string]interface{}) map[string]interface{} {
