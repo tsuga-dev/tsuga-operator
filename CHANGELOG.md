@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-07
+
 ### Changed
 
 - Collectors batch in the exporter (`sending_queue.batch`) instead of with the `batch` processor, following the OpenTelemetry Collector's move away from that processor. The agent, gateway, scraper and Postgres collectors keep 5000-item batches; `spec.batch` now sets the Tsuga exporter's `min_size`, `max_size` and `flush_timeout`. Exporters you add through `extraExporters` are not batched unless you set `sending_queue.batch` on them; they were batched by the `batch` processor before. The agent, gateway and scraper still define an unused `batch` processor so `extraPipelines` that list it keep starting. `pipelineProcessors` and redaction now run last in the built-in pipelines, the same position as before relative to every other processor.
