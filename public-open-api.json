@@ -3,7 +3,7 @@
   "info": {
     "title": "Tsuga Public API",
     "description": "Public HTTP API for Tsuga customers and customer-operated tools. Use these endpoints to query observability data, manage customer-owned Tsuga resources, and retrieve documentation or API-reference content. Public API requests authenticate with Bearer tokens such as operation keys. See [API reference](/documentation/api).",
-    "version": "20261207.63.0+ffb134b",
+    "version": "20261208.23.0+05d4d26",
     "contact": {
       "name": "Tsuga",
       "url": "https://tsuga.com"
@@ -27099,7 +27099,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27136,7 +27136,7 @@
             "description": "Minimum number of minutes to wait after the previous notification."
           }
         },
-        "title": "RenotifyConfig",
+        "title": "InputRenotifyConfig",
         "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
       },
       "RuleTargetInputIncidentIo": {
@@ -27191,7 +27191,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27248,7 +27248,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27314,7 +27314,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27371,7 +27371,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27428,7 +27428,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27485,7 +27485,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27542,7 +27542,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27599,7 +27599,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
@@ -27656,7 +27656,7 @@
                 "description": "Minimum number of minutes to wait after the previous notification."
               }
             },
-            "title": "RenotifyConfig",
+            "title": "InputRenotifyConfig",
             "description": "Configuration for repeat monitor notifications on this target. If omitted, Tsuga sends only the original notification for each alert transition."
           }
         }
