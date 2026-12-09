@@ -173,7 +173,7 @@ var aggregationScalarTemplate string
 //     Neither is an error, so a wrong field name reads as "the pipeline is
 //     off".
 //
-// The aggregation body requires an absolute Unix-second timeRange (unlike
+// The aggregation body requires an absolute Unix-millisecond timeRange (unlike
 // logs/traces search, which take a relative --from string), so `from` is
 // parsed as a duration relative to now rather than substituted verbatim.
 func (c *Client) CountMetricSeries(metricName, clusterName, from string) (int, error) {
@@ -195,8 +195,8 @@ func (c *Client) CountMetricSeriesWhere(metricName, clusterName, extraFilter, fr
 	body := strings.NewReplacer(
 		"__METRIC__", metricName,
 		"__FILTER__", string(filter),
-		"__FROM__", strconv.FormatInt(to.Add(relative).Unix(), 10),
-		"__TO__", strconv.FormatInt(to.Unix(), 10),
+		"__FROM__", strconv.FormatInt(to.Add(relative).UnixMilli(), 10),
+		"__TO__", strconv.FormatInt(to.UnixMilli(), 10),
 	).Replace(aggregationScalarTemplate)
 
 	out, err := c.Run("aggregation", "scalar", "-d", body)
@@ -205,7 +205,7 @@ func (c *Client) CountMetricSeriesWhere(metricName, clusterName, extraFilter, fr
 	}
 	var result struct {
 		Results []struct {
-			Value float64 `json:"value"`
+			Values map[string]float64 `json:"values"`
 		} `json:"results"`
 	}
 	if err := json.Unmarshal(out, &result); err != nil {
@@ -213,7 +213,9 @@ func (c *Client) CountMetricSeriesWhere(metricName, clusterName, extraFilter, fr
 	}
 	total := 0
 	for _, r := range result.Results {
-		total += int(r.Value)
+		for _, v := range r.Values {
+			total += int(v)
+		}
 	}
 	return total, nil
 }

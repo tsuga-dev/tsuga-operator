@@ -179,15 +179,14 @@ esac`)
 
 func TestCountMetricSeriesSumsResults(t *testing.T) {
 	// Two shapes are pinned here. The scalar endpoint returns
-	// {"results":[{"id","group","value"}]} per public-open-api.json's
-	// ScalarAggregationResponse, not a bare "values" list. And the metric is
+	// {"results":[{"group","values":{"q1":n}}]}, keyed by query id. And the metric is
 	// named in aggregate.field, not in the filter — a filter-side metric.name
 	// term matches nothing live, so the stub only answers the request that
 	// carries the metric as the field.
 	bin := stubCLI(t, `
 case "$*" in
   *'"field": "cpu.usage"'*'context.k8s.cluster.name:\"run-s01\"'*) cat <<'JSON'
-{"requestId":"r1","data":{"results":[{"id":"q1","group":{},"value":3}]}}
+{"requestId":"r1","data":{"results":[{"group":{},"values":{"q1":3}}]}}
 JSON
 ;;
   *) echo '{"results":[]}' ;;
@@ -323,7 +322,7 @@ func TestCountMetricSeriesWhereAndsTheExtraFilter(t *testing.T) {
 	bin := stubCLI(t, `
 case "$*" in
   *'"filter": "context.k8s.cluster.name:\"c1\" AND context.k8s.namespace.name:\"ns\""'*)
-    echo '{"results":[{"id":"q1","group":{},"value":4}]}' ;;
+    echo '{"results":[{"group":{},"values":{"q1":4}}]}' ;;
   *) echo '{"results":[]}' ;;
 esac`)
 	c := New(testConfig(), &bytes.Buffer{})
