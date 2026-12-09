@@ -37,6 +37,11 @@ type DashboardSpec struct {
 	// Filters applied to every widget on the dashboard.
 	Filters []DashboardFilter `json:"filters,omitempty"`
 
+	// Tabs that group the dashboard widgets. A graph joins a tab through its tabId.
+	// +optional
+	// +kubebuilder:validation:MaxItems=20
+	Tabs []DashboardTab `json:"tabs,omitempty"`
+
 	// Tags applied to the dashboard.
 	Tags []ResourceTag `json:"tags,omitempty"`
 
@@ -53,6 +58,19 @@ type DashboardSpec struct {
 	// folderId takes precedence when both are set.
 	// +optional
 	FolderRef *LocalObjectReference `json:"folderRef,omitempty"`
+}
+
+// DashboardTab is a named tab of a dashboard.
+type DashboardTab struct {
+	// Tab identifier, referenced by the tabId of graphs.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=250
+	ID string `json:"id"`
+
+	// Tab display name.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=250
+	Name string `json:"name"`
 }
 
 // DashboardStatus is the observed state of a Tsuga dashboard.

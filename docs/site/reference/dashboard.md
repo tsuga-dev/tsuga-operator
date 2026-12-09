@@ -38,6 +38,9 @@ Required is relative to the containing object. Defaults inside optional objects 
 | `spec.name` | string | Yes | — | — minLength: `1` |
 | `spec.owner` | string | No | — | Team ID that owns and manages the dashboard. Exactly one of owner and ownerName is required. minLength: `1` |
 | `spec.ownerName` | string | No | — | Name of the team that owns and manages the dashboard. The operator resolves it to the team ID on every push to Tsuga. minLength: `1`; maxLength: `250` |
+| `spec.tabs` | array of object | No | — | Tabs that group the dashboard widgets. A graph joins a tab through its tabId. maxItems: `20` |
+| `spec.tabs[].id` | string | Yes | — | Tab identifier, referenced by the tabId of graphs. minLength: `1`; maxLength: `250` |
+| `spec.tabs[].name` | string | Yes | — | Tab display name. minLength: `1`; maxLength: `250` |
 | `spec.tags` | array of object | No | — | Tags applied to the dashboard.  |
 | `spec.tags[].key` | string | Yes | — | — maxLength: `128` |
 | `spec.tags[].value` | string | Yes | — | — maxLength: `256` |

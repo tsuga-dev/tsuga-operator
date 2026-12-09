@@ -1077,7 +1077,7 @@ type DashboardFolderWithDashboardCount struct {
 
 // DashboardSummary Dashboard as listed by the dashboard query: its fields without `graphs`, plus the number of widgets. Retrieve the dashboard by ID to read its widgets.
 //
-// Examples: {"clusterIds":["cluster-123-abc"],"filters":[{"key":"env","values":["production"]}],"id":"123-456-abc","name":"API Performance Overview","owner":"team-123-abc","tags":[{"key":"team","value":"platform"}],"timePreset":"past-1-hour","widgetCount":1}
+// Examples: {"clusterIds":["cluster-123-abc"],"filters":[{"key":"env","values":["production"]}],"id":"123-456-abc","name":"API Performance Overview","owner":"team-123-abc","tabs":[{"id":"tab-latency","name":"Latency"}],"tags":[{"key":"team","value":"platform"}],"timePreset":"past-1-hour","widgetCount":1}
 type DashboardSummary struct {
 	// ClusterIds Clusters selected when opening the dashboard.
 	ClusterIds *[]string `json:"clusterIds,omitempty"`
@@ -1648,6 +1648,15 @@ type CreateDashboardJSONBody struct {
 	// Owner ID of the team that owns the dashboard. Required and used for dashboard access control.
 	Owner string `json:"owner"`
 
+	// Tabs Ordered tabs splitting the dashboard widgets into separate pages. When omitted or empty, the dashboard shows all its widgets on a single page. Omit on update to keep the current tabs, or pass an empty array to remove them.
+	Tabs *[]struct {
+		// Id Unique identifier of the tab inside the dashboard.
+		Id string `json:"id"`
+
+		// Name Display name of the tab.
+		Name string `json:"name"`
+	} `json:"tabs,omitempty"`
+
 	// Tags Key/value tags to apply to the resource. Tag policies may require specific keys or values.
 	Tags *[]struct {
 		// Key Tag key to attach to the resource.
@@ -1808,6 +1817,15 @@ type UpdateDashboardJSONBody struct {
 
 	// Owner ID of the team that owns the dashboard. Required and used for dashboard access control.
 	Owner *string `json:"owner,omitempty"`
+
+	// Tabs Ordered tabs splitting the dashboard widgets into separate pages. When omitted or empty, the dashboard shows all its widgets on a single page. Omit on update to keep the current tabs, or pass an empty array to remove them.
+	Tabs *[]struct {
+		// Id Unique identifier of the tab inside the dashboard.
+		Id string `json:"id"`
+
+		// Name Display name of the tab.
+		Name string `json:"name"`
+	} `json:"tabs,omitempty"`
 
 	// Tags Key/value tags to apply to the resource. Tag policies may require specific keys or values.
 	Tags *[]struct {
@@ -2538,13 +2556,13 @@ type ClientInterface interface {
 	// UpdateDashboardWithBody performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+	// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 	UpdateDashboardWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateDashboard performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+	// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 	UpdateDashboard(ctx context.Context, id string, body UpdateDashboardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateMonitorFolderWithBody performs a POST /v1/monitor-folders (the `CreateMonitorFolder` operationId) request,
@@ -2914,7 +2932,7 @@ func (c *Client) GetDashboard(ctx context.Context, id string, reqEditors ...Requ
 // UpdateDashboardWithBody performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request,
 // with any type of body and a specified content type.
 //
-// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 func (c *Client) UpdateDashboardWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateDashboardRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -2930,7 +2948,7 @@ func (c *Client) UpdateDashboardWithBody(ctx context.Context, id string, content
 // UpdateDashboard performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 func (c *Client) UpdateDashboard(ctx context.Context, id string, body UpdateDashboardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateDashboardRequest(c.Server, id, body)
 	if err != nil {
@@ -4534,7 +4552,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateDashboardWithBodyWithResponse performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+	// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpdateDashboardWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateDashboardHTTPResponse, error)
@@ -4542,7 +4560,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateDashboardWithResponse performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+	// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 	UpdateDashboardWithResponse(ctx context.Context, id string, body UpdateDashboardJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateDashboardHTTPResponse, error)
 
 	// CreateMonitorFolderWithBodyWithResponse performs a POST /v1/monitor-folders (the `CreateMonitorFolder` operationId) request,
@@ -6882,7 +6900,7 @@ func (c *ClientWithResponses) GetDashboardWithResponse(ctx context.Context, id s
 // UpdateDashboardWithBodyWithResponse performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request,
 // with any type of body and a specified content type.
 //
-// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpdateDashboardWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateDashboardHTTPResponse, error) {
@@ -6896,7 +6914,7 @@ func (c *ClientWithResponses) UpdateDashboardWithBodyWithResponse(ctx context.Co
 // UpdateDashboardWithResponse performs a PUT /v1/dashboards/{id} (the `UpdateDashboard` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Updates a dashboard by ID, such as its widgets (graphs, charts), filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
+// Updates a dashboard by ID, such as its widgets (graphs, charts), tabs, filters or folder. Top-level fields are patched and omitted ones keep their values, but a sent array replaces the stored one whole: a `graphs` array missing a widget deletes that widget, and a `tabs` array adds, renames, reorders or deletes tabs. Read the dashboard first and send back every widget you keep, or change one widget with the dashboard graph update.
 func (c *ClientWithResponses) UpdateDashboardWithResponse(ctx context.Context, id string, body UpdateDashboardJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateDashboardHTTPResponse, error) {
 	rsp, err := c.UpdateDashboard(ctx, id, body, reqEditors...)
 	if err != nil {
