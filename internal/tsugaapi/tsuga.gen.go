@@ -1961,7 +1961,7 @@ type CreateMonitorJSONBody struct {
 	// Configuration Opaque Tsuga configuration passed through by the operator
 	Configuration map[string]any `json:"configuration"`
 
-	// DashboardId ID of the dashboard to link to this monitor for context when investigating alerts. On create: omit or send `null` to leave the monitor unlinked. On update: omit to skip updating this field, send `null` to clear an existing link.
+	// DashboardId ID of the dashboard to link to this monitor for context when investigating alerts. Its link goes first among the dashboard links. A request that sends `configuration.links` takes the dashboard from their first dashboard link instead, unless `dashboardId` is a new dashboard, or keeps the current one, omitted or resent, while the monitor has no link to it. Without `configuration.links`: on create, omit or send `null` to leave the monitor unlinked; on update, omit to keep the dashboard, and send `null` to remove its link, which makes the next dashboard link the dashboard. A monitor with no room for the link keeps a dashboard it already has, and rejects a new one with a 400.
 	DashboardId *string `json:"dashboardId"`
 
 	// FolderId Folder to organize this monitor in. Omit on create or send null to leave it unfiled; omit on update to keep its folder, or send null to remove it. A non-null ID must name a readable monitor folder. Assignment does not change ownership, data access, or evaluation state.
@@ -2111,7 +2111,7 @@ type UpdateMonitorJSONBody struct {
 	// Configuration Opaque Tsuga configuration passed through by the operator
 	Configuration map[string]any `json:"configuration"`
 
-	// DashboardId ID of the dashboard to link to this monitor for context when investigating alerts. On create: omit or send `null` to leave the monitor unlinked. On update: omit to skip updating this field, send `null` to clear an existing link.
+	// DashboardId ID of the dashboard to link to this monitor for context when investigating alerts. Its link goes first among the dashboard links. A request that sends `configuration.links` takes the dashboard from their first dashboard link instead, unless `dashboardId` is a new dashboard, or keeps the current one, omitted or resent, while the monitor has no link to it. Without `configuration.links`: on create, omit or send `null` to leave the monitor unlinked; on update, omit to keep the dashboard, and send `null` to remove its link, which makes the next dashboard link the dashboard. A monitor with no room for the link keeps a dashboard it already has, and rejects a new one with a 400.
 	DashboardId *string `json:"dashboardId"`
 
 	// FolderId Folder to organize this monitor in. Omit on create or send null to leave it unfiled; omit on update to keep its folder, or send null to remove it. A non-null ID must name a readable monitor folder. Assignment does not change ownership, data access, or evaluation state.
@@ -2648,13 +2648,13 @@ type ClientInterface interface {
 	// UpdateMonitorWithBody performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 	UpdateMonitorWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateMonitor performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 	UpdateMonitor(ctx context.Context, id string, body UpdateMonitorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateSloWithBody performs a POST /v1/slos (the `CreateSlo` operationId) request,
@@ -3184,7 +3184,7 @@ func (c *Client) GetMonitor(ctx context.Context, id string, reqEditors ...Reques
 // UpdateMonitorWithBody performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request,
 // with any type of body and a specified content type.
 //
-// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 func (c *Client) UpdateMonitorWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMonitorRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -3200,7 +3200,7 @@ func (c *Client) UpdateMonitorWithBody(ctx context.Context, id string, contentTy
 // UpdateMonitor performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 func (c *Client) UpdateMonitor(ctx context.Context, id string, body UpdateMonitorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateMonitorRequest(c.Server, id, body)
 	if err != nil {
@@ -4664,7 +4664,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateMonitorWithBodyWithResponse performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpdateMonitorWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMonitorHTTPResponse, error)
@@ -4672,7 +4672,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateMonitorWithResponse performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+	// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 	UpdateMonitorWithResponse(ctx context.Context, id string, body UpdateMonitorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMonitorHTTPResponse, error)
 
 	// CreateSloWithBodyWithResponse performs a POST /v1/slos (the `CreateSlo` operationId) request,
@@ -7108,7 +7108,7 @@ func (c *ClientWithResponses) GetMonitorWithResponse(ctx context.Context, id str
 // UpdateMonitorWithBodyWithResponse performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request,
 // with any type of body and a specified content type.
 //
-// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpdateMonitorWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMonitorHTTPResponse, error) {
@@ -7122,7 +7122,7 @@ func (c *ClientWithResponses) UpdateMonitorWithBodyWithResponse(ctx context.Cont
 // UpdateMonitorWithResponse performs a PUT /v1/monitors/{id} (the `UpdateMonitor` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten; omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. Omitted `dashboardId` keeps the dashboard link; send `null` to clear it.
+// Updates a monitor (alert) by ID, such as its query, thresholds or snooze (`pauseUntil`, which pauses evaluation). Required fields and the submitted configuration are overwritten, except `configuration.links`: omitting it keeps the stored links. Omitted `message`, `tags`, `clusterIds`, `pauseUntil`, and `folderId` keep their existing values. `dashboardId` and `configuration.links` together set the monitor's dashboard. See [Monitors](/documentation/alert/monitors/index#manage-monitors-outside-the-app).
 func (c *ClientWithResponses) UpdateMonitorWithResponse(ctx context.Context, id string, body UpdateMonitorJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMonitorHTTPResponse, error) {
 	rsp, err := c.UpdateMonitor(ctx, id, body, reqEditors...)
 	if err != nil {
