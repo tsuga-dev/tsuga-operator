@@ -39,7 +39,7 @@ type DashboardSpec struct {
 
 	// Tabs that group the dashboard widgets. A graph joins a tab through its tabId.
 	// +optional
-	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:MaxItems=10
 	Tabs []DashboardTab `json:"tabs,omitempty"`
 
 	// Tags applied to the dashboard.

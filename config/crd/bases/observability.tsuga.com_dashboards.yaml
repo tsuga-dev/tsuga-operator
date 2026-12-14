@@ -189,7 +189,7 @@ spec:
                   - id
                   - name
                   type: object
-                maxItems: 20
+                maxItems: 10
                 type: array
               tags:
                 description: Tags applied to the dashboard.
