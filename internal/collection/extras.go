@@ -35,6 +35,11 @@ func tuneExtras(c map[string]interface{}, t v1alpha1.CollectorTuning) error {
 		if err != nil {
 			return err
 		}
+		if k.kind == "processor" {
+			if err := checkLegacyFilters(extras); err != nil {
+				return err
+			}
+		}
 		if err := addExtras(c, k.section, k.kind, extras, k.alsoTaken...); err != nil {
 			return err
 		}
@@ -77,6 +82,28 @@ func decodeExtras(field string, raw *apiextensionsv1.JSON) (map[string]interface
 		return nil, fmt.Errorf("%s: %w", field, err)
 	}
 	return out, nil
+}
+
+// checkLegacyFilters rejects filter processor options removed in collector v0.167.0.
+func checkLegacyFilters(processors map[string]interface{}) error {
+	removed := map[string][]string{"metrics": {"include", "exclude", "regexp"}, "logs": {"include", "exclude"}}
+	for _, name := range slices.Sorted(maps.Keys(processors)) {
+		if name != "filter" && !strings.HasPrefix(name, "filter/") {
+			continue
+		}
+		cfg := asMapOrEmpty(processors[name])
+		if _, ok := cfg["spans"]; ok {
+			return fmt.Errorf("extraProcessors: %s: spans was removed in collector v0.167.0; use trace_conditions", name)
+		}
+		for _, signal := range slices.Sorted(maps.Keys(removed)) {
+			for _, key := range removed[signal] {
+				if _, ok := asMapOrEmpty(cfg[signal])[key]; ok {
+					return fmt.Errorf("extraProcessors: %s: %s.%s was removed in collector v0.167.0; use %s_conditions", name, signal, key, strings.TrimSuffix(signal, "s"))
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // nestedMap returns m[key] as a map, creating and attaching an empty one when

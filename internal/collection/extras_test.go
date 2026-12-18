@@ -56,6 +56,25 @@ func TestExtraComponentsAdded(t *testing.T) {
 	}
 }
 
+func TestExtraProcessorsLegacyFilter(t *testing.T) {
+	for raw, wants := range map[string]string{
+		`{"filter/m":{"metrics":{"include":{"match_type":"strict","metric_names":["x"]}}}}`: "extraProcessors: filter/m: metrics.include was removed",
+		`{"filter":{"logs":{"exclude":{}}}}`:                                                "extraProcessors: filter: logs.exclude was removed",
+		`{"filter/s":{"spans":{}}}`:                                                         "extraProcessors: filter/s: spans was removed",
+	} {
+		cfg := effective()
+		cfg.Agent.ExtraProcessors = rawJSON(raw)
+		if got := renderErr(t, cfg); !strings.Contains(got, wants) {
+			t.Errorf("%s: error = %q, want %q", raw, got, wants)
+		}
+	}
+	cfg := effective()
+	cfg.Agent.ExtraProcessors = rawJSON(`{"filter/ok":{"metric_conditions":["metric.name == \"x\""]}}`)
+	if _, err := RenderCollectors(cfg); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+}
+
 func TestExtraComponentCollision(t *testing.T) {
 	cases := []struct {
 		name  string
