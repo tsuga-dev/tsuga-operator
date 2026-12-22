@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Upgraded `node` from `24.20.0-alpine` to `26.15.1-alpine`.
+- Upgraded `node` from `22-bookworm` to `26-bookworm`.
+- Upgraded `node` from `22-slim` to `26-slim`.
 - Upgraded `golangci/golangci-lint-action` from `v9` to `v10.0.0`.
 - Upgraded `golangci/golangci-lint-action` from `v9.3.0` to `v10.0.0`.
 - Upgraded `github.com/onsi/ginkgo/v2` from `v2.38.0` to `v2.40.1`.
 - Upgraded `github.com/onsi/gomega` from `v1.46.0` to `v1.47.2`.
+- Upgraded `node` from `24.20.0` to `26.15.1`.
 
 ## [0.8.2] - 2026-12-07
 
