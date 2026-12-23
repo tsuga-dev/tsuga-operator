@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Upgraded `actions/create-github-app-token` from `f418cff` to `acaece7`.
 - Upgraded `node` from `24.20.0-alpine` to `26.15.1-alpine`.
 - Upgraded `node` from `22-bookworm` to `26-bookworm`.
 - Upgraded `node` from `22-slim` to `26-slim`.
