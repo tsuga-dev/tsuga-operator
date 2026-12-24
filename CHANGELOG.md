@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Upgraded `github.com/onsi/gomega` from `v1.47.2` to `v1.47.3`.
 - Upgraded `softprops/action-gh-release` from `v3.0.6` to `v3.1.0`.
 - Upgraded `actions/create-github-app-token` from `f418cff` to `acaece7`.
 - Upgraded `node` from `24.20.0-alpine` to `26.15.1-alpine`.

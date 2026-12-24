@@ -7,7 +7,7 @@ require (
 	github.com/go-logr/zapr v1.3.0
 	github.com/oapi-codegen/runtime v1.10.0
 	github.com/onsi/ginkgo/v2 v2.40.1
-	github.com/onsi/gomega v1.47.2
+	github.com/onsi/gomega v1.47.3
 	go.uber.org/zap v1.28.0
 	k8s.io/api v0.37.4
 	k8s.io/apiextensions-apiserver v0.37.4
