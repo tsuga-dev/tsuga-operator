@@ -1,3 +1,4 @@
+---
 site_name: Tsuga Operator
 site_description: Manage Tsuga observability and Kubernetes telemetry as code.
 site_url: https://tsuga-dev.github.io/tsuga-operator/
@@ -49,7 +50,8 @@ markdown_extensions:
       anchor_linenums: true
   - pymdownx.superfences
   - pymdownx.snippets:
-      base_path: [docs/site]
+      base_path:
+        - docs/site
       check_paths: true
 extra_css:
   - assets/extra.css

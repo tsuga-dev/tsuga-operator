@@ -1,3 +1,4 @@
+---
 apiVersion: observability.tsuga.com/v1alpha1
 kind: TsugaMonitoring
 metadata:

@@ -1,3 +1,4 @@
+---
 extensions:
   health_check:
     endpoint: ${env:MY_POD_IP}:13133
@@ -29,9 +30,14 @@ receivers:
     # bound to a role limited to nodes/stats, nodes/proxy and pod metadata
     # reads. See docs/site/operations/production.md.
     insecure_skip_verify: true
-    metric_groups: [node, pod, container, volume]
+    metric_groups:
+      - node
+      - pod
+      - container
+      - volume
     # Add volume type labels for storage observability
-    extra_metadata_labels: [k8s.volume.type]
+    extra_metadata_labels:
+      - k8s.volume.type
     # Utilization against the pod/container requests and limits: computed by the
     # receiver from data it already scrapes, so they add series but no extra
     # kubelet load.

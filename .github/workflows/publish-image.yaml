@@ -1,9 +1,12 @@
+---
 name: Publish Image
 
 on:
   push:
-    branches: [main]
-    tags: ["v*"]
+    branches:
+      - main
+    tags:
+      - "v*"
   workflow_dispatch:
 
 # Images are pushed on main, v* tags and manual dispatch.

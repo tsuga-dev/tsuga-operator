@@ -1,3 +1,4 @@
+---
 apiVersion: observability.tsuga.com/v1alpha1
 kind: TsugaCollector
 metadata:
@@ -15,4 +16,5 @@ spec:
       service:
         pipelines:
           logs:
-            receivers: [otlp]
+            receivers:
+              - otlp

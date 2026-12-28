@@ -1,3 +1,4 @@
+---
 apiVersion: observability.tsuga.com/v1alpha1
 kind: TsugaCollector
 metadata:
@@ -41,14 +42,19 @@ spec:
               tls:
                 insecure: true
       service:
-        extensions: [opamp]
+        extensions:
+          - opamp
         pipelines:
           logs/netflow:
-            receivers: [netflow]
-            processors: [resource/ndm]
+            receivers:
+              - netflow
+            processors:
+              - resource/ndm
           metrics/snmp:
-            receivers: [snmp/router]
-            processors: [resource/ndm]
+            receivers:
+              - snmp/router
+            processors:
+              - resource/ndm
     env:
       - name: SNMP_COMMUNITY
         valueFrom:

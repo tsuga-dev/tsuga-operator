@@ -1,6 +1,10 @@
+---
 allow_all_keys: true
 redact_all_types: true
-ignored_key_patterns: ['^service\..*', '^otel\..*', '^k8s\..*']
+ignored_key_patterns:
+  - '^service\..*'
+  - '^otel\..*'
+  - '^k8s\..*'
 blocked_key_patterns:
   - '(?i).*(password|passwd|pwd).*'
   - '(?i).*(secret|credential).*'

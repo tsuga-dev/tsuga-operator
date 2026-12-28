@@ -1,11 +1,20 @@
+---
 extensions:
   health_check:
     endpoint: ${env:MY_POD_IP}:13133
 receivers:
   k8s_cluster:
     collection_interval: 10s
-    allocatable_types_to_report: [cpu, memory, ephemeral-storage, pods]
-    node_conditions_to_report: [Ready, MemoryPressure, DiskPressure, PIDPressure]
+    allocatable_types_to_report:
+      - cpu
+      - memory
+      - ephemeral-storage
+      - pods
+    node_conditions_to_report:
+      - Ready
+      - MemoryPressure
+      - DiskPressure
+      - PIDPressure
     metrics:
       k8s.pod.status_reason:
         enabled: true

@@ -1,3 +1,4 @@
+---
 receivers:
   postgresql:
     endpoint: __PG_CONNECT_HOST__:__PG_PORT__

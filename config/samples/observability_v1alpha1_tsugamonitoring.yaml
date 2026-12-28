@@ -1,3 +1,4 @@
+---
 apiVersion: observability.tsuga.com/v1alpha1
 kind: TsugaMonitoring
 metadata:
@@ -6,4 +7,8 @@ metadata:
 spec:
   instrumentation:
     enabled: true
-    languages: [java, nodejs, python, dotnet]
+    languages:
+      - java
+      - nodejs
+      - python
+      - dotnet
