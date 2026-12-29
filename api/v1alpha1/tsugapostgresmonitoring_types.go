@@ -30,27 +30,11 @@ type PostgresProvisioningSpec struct {
 	AdminSecretRef *corev1.LocalObjectReference `json:"adminSecretRef,omitempty"`
 }
 
-// PostgresTLSVolumeSource is the volume that carries the TLS files. Exactly
-// one source is set. Every Secret it mounts, directly or projected, must carry
-// the label observability.tsuga.com/postgres-credentials=true, so creating
-// this resource cannot hand another Secret in the namespace to the collector.
-// +kubebuilder:validation:XValidation:rule="[has(self.secret), has(self.configMap), has(self.projected), has(self.csi)].filter(x, x).size() == 1",message="exactly one of secret, configMap, projected or csi must be set"
-type PostgresTLSVolumeSource struct {
-	// +optional
-	Secret *corev1.SecretVolumeSource `json:"secret,omitempty"`
-	// +optional
-	ConfigMap *corev1.ConfigMapVolumeSource `json:"configMap,omitempty"`
-	// +optional
-	Projected *corev1.ProjectedVolumeSource `json:"projected,omitempty"`
-	// +optional
-	CSI *corev1.CSIVolumeSource `json:"csi,omitempty"`
-}
-
 // PostgresTLSSpec mounts a volume into the collector and the setup Job and
 // names the CA bundle and client certificate files inside it. File paths are
 // relative to the volume root.
 type PostgresTLSSpec struct {
-	Volume PostgresTLSVolumeSource `json:"volume"`
+	Volume DatabaseTLSVolumeSource `json:"volume"`
 	// CA bundle used to verify the server certificate. Requires sslMode verify-full.
 	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$`
 	// +optional
@@ -187,6 +171,8 @@ type TsugaPostgresMonitoringList struct {
 	metav1.ListMeta `json:"metadata,omitempty"`
 	Items           []TsugaPostgresMonitoring `json:"items"`
 }
+
+func (p *TsugaPostgresMonitoring) GetCollectionStatus() *CollectionStatus { return &p.Status }
 
 func init() {
 	SchemeBuilder.Register(&TsugaPostgresMonitoring{}, &TsugaPostgresMonitoringList{})

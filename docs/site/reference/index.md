@@ -1,6 +1,6 @@
 # API reference
 
-All six resources use `apiVersion: observability.tsuga.com/v1alpha1`.
+All of these resources use `apiVersion: observability.tsuga.com/v1alpha1`.
 
 | Kind | Scope | Short name | Purpose |
 | --- | --- | --- | --- |
@@ -9,6 +9,7 @@ All six resources use `apiVersion: observability.tsuga.com/v1alpha1`.
 | [SLO](slo.md) | Namespaced | `tslo` | Manage a Tsuga service-level objective |
 | [TsugaCollectorConfig](tsugacollectorconfig.md) | Cluster | `tcc` | Configure generated collectors and RBAC |
 | [TsugaPostgresMonitoring](tsugapostgresmonitoring.md) | Namespaced | `tspg` | Monitor a PostgreSQL server |
+| [TsugaMySQLMonitoring](tsugamysqlmonitoring.md) | Namespaced | `tsmy` | Monitor a MySQL server |
 | [TsugaCollector](tsugacollector.md) | Namespaced | `tscol` | Run a custom collector |
 | [TsugaMonitoring](tsugamonitoring.md) | Namespaced | `tsmon` | Configure application instrumentation |
 
@@ -22,6 +23,7 @@ kubectl explain monitor.spec --api-version=observability.tsuga.com/v1alpha1
 kubectl explain slo.spec --api-version=observability.tsuga.com/v1alpha1
 kubectl explain tsugacollectorconfig.spec --api-version=observability.tsuga.com/v1alpha1
 kubectl explain tsugapostgresmonitoring.spec --api-version=observability.tsuga.com/v1alpha1
+kubectl explain tsugamysqlmonitoring.spec --api-version=observability.tsuga.com/v1alpha1
 kubectl explain tsugamonitoring.spec --api-version=observability.tsuga.com/v1alpha1
 ```
 

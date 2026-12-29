@@ -3,21 +3,15 @@ package collection
 import (
 	"cmp"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"strconv"
 	"strings"
 
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/api/resource"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/yaml"
 
 	"github.com/tsuga-dev/tsuga-operator/api/v1alpha1"
@@ -25,11 +19,6 @@ import (
 )
 
 const (
-	PostgresModeManaged = "managed"
-	PostgresModeManual  = "manual"
-
-	PostgresCollectorSidecar = "sidecar"
-
 	// PostgresMonitoringLabel carries the owning CR's name on the Secret,
 	// ConfigMap and setup Jobs, so the controller can list its Jobs.
 	PostgresMonitoringLabel = "observability.tsuga.com/postgres-monitoring"
@@ -53,15 +42,10 @@ const (
 	postgresTLSVolume = "pg-tls"
 	// postgresCollectorGID is the group the contrib collector image runs as.
 	postgresCollectorGID = int64(10001)
-	// postgresKeyFileMode lets the group read a mounted private key.
-	postgresKeyFileMode = int32(0o440)
 
 	postgresSSLDisable    = "disable"
 	postgresSSLRequire    = "require"
 	postgresSSLVerifyFull = "verify-full"
-	// postgresPasswordKey is the key holding a password in both the monitor
-	// Secret and the admin Secret.
-	postgresPasswordKey = "password"
 )
 
 // ResolvePostgres fills the defaults the CRD also declares, for callers that
@@ -83,7 +67,7 @@ func ResolvePostgres(spec v1alpha1.TsugaPostgresMonitoringSpec) v1alpha1.TsugaPo
 		spec.Mode = modeDeployment
 	}
 	if spec.Provisioning.Mode == "" {
-		spec.Provisioning.Mode = PostgresModeManaged
+		spec.Provisioning.Mode = ProvisioningManaged
 	}
 	return spec
 }
@@ -113,47 +97,16 @@ func PostgresTLSSecretNames(spec v1alpha1.TsugaPostgresMonitoringSpec) []string 
 	if spec.TLS == nil {
 		return nil
 	}
-	var names []string
-	if s := spec.TLS.Volume.Secret; s != nil {
-		names = append(names, s.SecretName)
-	}
-	if p := spec.TLS.Volume.Projected; p != nil {
-		for _, src := range p.Sources {
-			if src.Secret != nil {
-				names = append(names, src.Secret.Name)
-			}
-		}
-	}
-	return names
+	return tlsSecretNames(spec.TLS.Volume)
 }
 
 // postgresTLSVolumeAndMount returns the volume carrying the TLS files and its
-// read-only mount, or nil when spec.TLS is unset. A mounted key gets mode 0440
-// unless the user chose one, so the collector group can read it.
+// read-only mount, or nil when spec.TLS is unset.
 func postgresTLSVolumeAndMount(spec v1alpha1.TsugaPostgresMonitoringSpec) (*corev1.Volume, *corev1.VolumeMount) {
 	if spec.TLS == nil {
 		return nil, nil
 	}
-	src := spec.TLS.Volume
-	vs := corev1.VolumeSource{
-		Secret:    src.Secret.DeepCopy(),
-		ConfigMap: src.ConfigMap.DeepCopy(),
-		Projected: src.Projected.DeepCopy(),
-		CSI:       src.CSI.DeepCopy(),
-	}
-	if spec.TLS.KeyFile != "" {
-		mode := postgresKeyFileMode
-		switch {
-		case vs.Secret != nil && vs.Secret.DefaultMode == nil:
-			vs.Secret.DefaultMode = &mode
-		case vs.ConfigMap != nil && vs.ConfigMap.DefaultMode == nil:
-			vs.ConfigMap.DefaultMode = &mode
-		case vs.Projected != nil && vs.Projected.DefaultMode == nil:
-			vs.Projected.DefaultMode = &mode
-		}
-	}
-	return &corev1.Volume{Name: postgresTLSVolume, VolumeSource: vs},
-		&corev1.VolumeMount{Name: postgresTLSVolume, MountPath: PostgresTLSMountPath, ReadOnly: true}
+	return tlsVolumeAndMount(spec.TLS.Volume, postgresTLSVolume, PostgresTLSMountPath, spec.TLS.KeyFile != "")
 }
 
 // postgresTLSSettings returns the receiver tls map and the DSN sslmode tail
@@ -195,7 +148,7 @@ func postgresTLSSettings(spec v1alpha1.TsugaPostgresMonitoringSpec) (map[string]
 func RenderPostgresCollector(name, namespace string, spec v1alpha1.TsugaPostgresMonitoringSpec, image, agentEndpoint string) (*unstructured.Unstructured, error) {
 	tlsConfig, dsnTLS := postgresTLSSettings(spec)
 	connectHost := spec.Host
-	if spec.Mode == PostgresCollectorSidecar {
+	if spec.Mode == CollectorSidecar {
 		connectHost = "${env:OTEL_RESOURCE_ATTRIBUTES_POD_NAME}"
 	}
 	// The values spliced into the config are restricted by CRD patterns (host,
@@ -215,117 +168,35 @@ func RenderPostgresCollector(name, namespace string, spec v1alpha1.TsugaPostgres
 		return nil, fmt.Errorf("parse postgres collector config: %w", err)
 	}
 	_ = unstructured.SetNestedMap(config, tlsConfig, "receivers", "postgresql", "tls")
-	extensions, err := decodeExtras("extraExtensions", spec.ExtraExtensions)
-	if err != nil {
-		return nil, err
-	}
-	if err := addExtras(config, "extensions", "extension", extensions); err != nil {
-		return nil, err
-	}
-	if len(spec.ServiceExtensions) > 0 {
-		service := nestedMap(config, "service")
-		service["extensions"] = appendMissing(sliceOf(service["extensions"]), spec.ServiceExtensions)
-	}
-	image = cmp.Or(spec.Image, image, defaultAgentImage)
-	passwordEnv := func(env string) map[string]interface{} {
-		return map[string]interface{}{
-			"name": env,
-			"valueFrom": map[string]interface{}{
-				"secretKeyRef": map[string]interface{}{
-					"name": PostgresPasswordSecretName(spec, name),
-					"key":  postgresPasswordKey,
-				},
-			},
-		}
-	}
-	collectorSpec := defaultCollectorPodFields()
-	maps.Copy(collectorSpec, map[string]interface{}{
-		"mode":     spec.Mode,
-		"replicas": int64(1),
-		"image":    image,
-		"config":   config,
-		"env": []interface{}{
-			passwordEnv("OTEL_MONITOR_PASSWORD"),
+	passwordSecret := PostgresPasswordSecretName(spec, name)
+	p := dbCollectorParams{
+		Name:      name,
+		Namespace: namespace,
+		Suffix:    "-pg",
+		Mode:      spec.Mode,
+		Image:     cmp.Or(spec.Image, image),
+		Config:    config,
+		Env: []interface{}{
+			passwordEnv("OTEL_MONITOR_PASSWORD", passwordSecret),
 			// lib/pq reads PGPASSWORD for the sql_query receivers, whose
 			// unquoted key=value DSNs cannot hold an arbitrary password.
-			passwordEnv("PGPASSWORD"),
-			map[string]interface{}{
-				"name": "K8S_NODE_NAME",
-				"valueFrom": map[string]interface{}{
-					"fieldRef": map[string]interface{}{"fieldPath": "spec.nodeName"},
-				},
-			},
+			passwordEnv("PGPASSWORD", passwordSecret),
+			nodeNameEnv(),
 		},
-	})
-	if spec.Resources != nil {
-		resources, err := runtime.DefaultUnstructuredConverter.ToUnstructured(spec.Resources)
-		if err != nil {
-			return nil, fmt.Errorf("convert resources: %w", err)
-		}
-		collectorSpec["resources"] = resources
+		Resources:         spec.Resources,
+		NodeSelector:      spec.NodeSelector,
+		Tolerations:       spec.Tolerations,
+		ExtraExtensions:   spec.ExtraExtensions,
+		ServiceExtensions: spec.ServiceExtensions,
 	}
+	p.Volume, p.Mount = postgresTLSVolumeAndMount(spec)
 	if spec.TLS != nil && spec.TLS.KeyFile != "" {
 		// libpq and lib/pq accept a root-owned key up to 0640; fsGroup makes
 		// the 0440 key readable to the non-root UID.
-		collectorSpec["podSecurityContext"].(map[string]interface{})["fsGroup"] = postgresCollectorGID
+		gid := postgresCollectorGID
+		p.FSGroup = &gid
 	}
-	placement, err := podPlacement(v1alpha1.CollectorPodSpec{NodeSelector: spec.NodeSelector, Tolerations: spec.Tolerations}, v1alpha1.TsugaCollectorConfigSpec{})
-	if err != nil {
-		return nil, err
-	}
-	collector := &unstructured.Unstructured{Object: map[string]interface{}{
-		"apiVersion": collectorAPIVersion,
-		"kind":       collectorKind,
-		"metadata": map[string]interface{}{
-			"name":      name + "-pg",
-			"namespace": namespace,
-		},
-		"spec": collectorSpec,
-	}}
-	if volume, mount := postgresTLSVolumeAndMount(spec); volume != nil {
-		volumeObj, err := runtime.DefaultUnstructuredConverter.ToUnstructured(volume)
-		if err != nil {
-			return nil, fmt.Errorf("convert tls volume: %w", err)
-		}
-		mountObj, err := runtime.DefaultUnstructuredConverter.ToUnstructured(mount)
-		if err != nil {
-			return nil, fmt.Errorf("convert tls volume mount: %w", err)
-		}
-		_ = unstructured.SetNestedSlice(collector.Object, []interface{}{volumeObj}, "spec", "volumes")
-		_ = unstructured.SetNestedSlice(collector.Object, []interface{}{mountObj}, "spec", "volumeMounts")
-	}
-	if spec.Mode == PostgresCollectorSidecar {
-		hardenSidecar(collector.Object)
-	}
-	for key, value := range placement {
-		_ = unstructured.SetNestedField(collector.Object, value, "spec", key)
-	}
-	return collector, nil
-}
-
-// hardenSidecar adapts a rendered collector to sidecar injection, which
-// copies only container-level fields into the database pod. The pod security
-// context moves onto the container, and the password Secret is optional, so a
-// deleted resource cannot keep the database pod from restarting.
-func hardenSidecar(collector map[string]interface{}) {
-	unstructured.RemoveNestedField(collector, "spec", "replicas")
-	moveSecurityContextToContainer(collector["spec"].(map[string]interface{}))
-	env, _, _ := unstructured.NestedSlice(collector, "spec", "env")
-	for _, e := range env {
-		if ref, ok, _ := unstructured.NestedMap(e.(map[string]interface{}), "valueFrom", "secretKeyRef"); ok {
-			ref["optional"] = true
-			_ = unstructured.SetNestedMap(e.(map[string]interface{}), ref, "valueFrom", "secretKeyRef")
-		}
-	}
-	_ = unstructured.SetNestedSlice(collector, env, "spec", "env")
-}
-
-// moveSecurityContextToContainer replaces the default pod security context,
-// which sidecar injection drops, with the same settings on the container.
-func moveSecurityContextToContainer(spec map[string]interface{}) {
-	delete(spec, "podSecurityContext")
-	_ = unstructured.SetNestedField(spec, true, "securityContext", "runAsNonRoot")
-	_ = unstructured.SetNestedField(spec, "RuntimeDefault", "securityContext", "seccompProfile", "type")
+	return renderDBCollector(p)
 }
 
 const (
@@ -381,56 +252,25 @@ func postgresSetupName(name string) string {
 // fresh random password. The controller only ever creates it, so the password
 // is generated once per Secret.
 func RenderPostgresMonitorSecret(name, namespace string) *corev1.Secret {
-	return &corev1.Secret{
-		TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "Secret"},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      PostgresMonitorSecretName(name),
-			Namespace: namespace,
-			Labels:    postgresLabels(name),
-		},
-		Type:       corev1.SecretTypeOpaque,
-		StringData: map[string]string{postgresPasswordKey: rand.Text()},
-	}
+	return renderMonitorSecret(PostgresMonitorSecretName(name), namespace, postgresLabels(name), rand.Text())
 }
 
 // RenderPostgresSetupConfigMap returns the ConfigMap the setup Job mounts the
 // provisioning SQL from.
 func RenderPostgresSetupConfigMap(name, namespace string) *corev1.ConfigMap {
-	return &corev1.ConfigMap{
-		TypeMeta: metav1.TypeMeta{APIVersion: "v1", Kind: "ConfigMap"},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      postgresSetupName(name),
-			Namespace: namespace,
-			Labels:    postgresLabels(name),
-		},
-		Data: map[string]string{postgresSetupSQLKey: assets.PostgresSetupSQL},
-	}
+	return renderSetupConfigMap(postgresSetupName(name), namespace, postgresLabels(name), postgresSetupSQLKey, assets.PostgresSetupSQL)
 }
 
-// postgresSetupHash names the setup Job after everything that changes what it
-// does. Jobs are immutable, so a new name is how a changed input re-runs.
+// postgresSetupHash hashes the setup Job's inputs into its name.
 // Callers must resolve spec.Provisioning.AdminSecretRef to non-nil first.
 func postgresSetupHash(spec v1alpha1.TsugaPostgresMonitoringSpec) string {
-	h := sha256.New()
 	passwordSecret := ""
 	if spec.PasswordSecretRef != nil {
 		passwordSecret = spec.PasswordSecretRef.Name
 	}
 	tls, _ := json.Marshal(spec.TLS)
-	_, _ = fmt.Fprintf(h, "%s\x00%d\x00%s\x00%s\x00%s\x00%s\x00%s\x00%s\x00",
-		spec.Host, spec.Port, spec.Database, spec.SSLMode, spec.Provisioning.AdminSecretRef.Name,
-		spec.Role, passwordSecret, tls)
-	_, _ = h.Write([]byte(assets.PostgresSetupSQL))
-	return hex.EncodeToString(h.Sum(nil))[:10]
-}
-
-func secretEnv(name, secret, key string) corev1.EnvVar {
-	return corev1.EnvVar{Name: name, ValueFrom: &corev1.EnvVarSource{
-		SecretKeyRef: &corev1.SecretKeySelector{
-			LocalObjectReference: corev1.LocalObjectReference{Name: secret},
-			Key:                  key,
-		},
-	}}
+	return setupHash(assets.PostgresSetupSQL, spec.Host, spec.Port, spec.Database, spec.SSLMode,
+		spec.Provisioning.AdminSecretRef.Name, spec.Role, passwordSecret, string(tls))
 }
 
 // RenderPostgresSetupJob returns the Job that creates the monitoring role, the
@@ -442,10 +282,6 @@ func RenderPostgresSetupJob(name, namespace string, spec v1alpha1.TsugaPostgresM
 		return nil, errors.New("provisioning.adminSecretRef is required when provisioning.mode is managed")
 	}
 	admin := spec.Provisioning.AdminSecretRef.Name
-	backoffLimit := int32(3)
-	deadline := int64(600)
-	nonRoot, noEscalation, noToken, uid := true, false, false, postgresUID
-	labels := postgresLabels(name)
 	adopt := "off"
 	if spec.Role == PostgresDefaultRole && spec.PasswordSecretRef == nil {
 		adopt = "on"
@@ -456,9 +292,9 @@ func RenderPostgresSetupJob(name, namespace string, spec v1alpha1.TsugaPostgresM
 		{Name: "PGDATABASE", Value: spec.Database},
 		{Name: "PGSSLMODE", Value: spec.SSLMode},
 		secretEnv("PGUSER", admin, "username"),
-		secretEnv("PGPASSWORD", admin, postgresPasswordKey),
+		secretEnv("PGPASSWORD", admin, dbPasswordKey),
 		{Name: "MONITOR_ROLE", Value: spec.Role},
-		secretEnv("OTEL_MONITOR_PASSWORD", PostgresPasswordSecretName(spec, name), postgresPasswordKey),
+		secretEnv("OTEL_MONITOR_PASSWORD", PostgresPasswordSecretName(spec, name), dbPasswordKey),
 		{Name: "ADOPT_LEGACY_ROLE", Value: adopt},
 	}
 	// The CRD requires caFile for managed verify-full: the image has no
@@ -492,43 +328,16 @@ func RenderPostgresSetupJob(name, namespace string, spec v1alpha1.TsugaPostgresM
 		gid := postgresUID
 		podSecurityContext = &corev1.PodSecurityContext{FSGroup: &gid}
 	}
-	return &batchv1.Job{
-		TypeMeta: metav1.TypeMeta{APIVersion: "batch/v1", Kind: "Job"},
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      postgresSetupName(name) + "-" + postgresSetupHash(spec),
-			Namespace: namespace,
-			Labels:    labels,
-		},
-		Spec: batchv1.JobSpec{
-			BackoffLimit:          &backoffLimit,
-			ActiveDeadlineSeconds: &deadline,
-			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: labels},
-				Spec: corev1.PodSpec{
-					RestartPolicy:                corev1.RestartPolicyNever,
-					AutomountServiceAccountToken: &noToken,
-					SecurityContext:              podSecurityContext,
-					Containers: []corev1.Container{{
-						Name:    "setup",
-						Image:   postgresSetupImage,
-						Command: []string{"/bin/sh", "-c", postgresSetupScript},
-						Resources: corev1.ResourceRequirements{
-							Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("50m"), corev1.ResourceMemory: resource.MustParse("64Mi")},
-							Limits:   corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("500m"), corev1.ResourceMemory: resource.MustParse("256Mi")},
-						},
-						Env:          env,
-						VolumeMounts: mounts,
-						SecurityContext: &corev1.SecurityContext{
-							RunAsNonRoot:             &nonRoot,
-							RunAsUser:                &uid,
-							AllowPrivilegeEscalation: &noEscalation,
-							Capabilities:             &corev1.Capabilities{Drop: []corev1.Capability{"ALL"}},
-							SeccompProfile:           &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault},
-						},
-					}},
-					Volumes: volumes,
-				},
-			},
-		},
-	}, nil
+	return renderSetupJob(setupJob{
+		Name:               postgresSetupName(name) + "-" + postgresSetupHash(spec),
+		Namespace:          namespace,
+		Image:              postgresSetupImage,
+		Script:             postgresSetupScript,
+		Labels:             postgresLabels(name),
+		UID:                postgresUID,
+		Env:                env,
+		Mounts:             mounts,
+		Volumes:            volumes,
+		PodSecurityContext: podSecurityContext,
+	}), nil
 }

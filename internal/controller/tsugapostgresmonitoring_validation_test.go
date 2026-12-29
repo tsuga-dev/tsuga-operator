@@ -129,7 +129,7 @@ var _ = Describe("TsugaPostgresMonitoring schema validation", func() {
 			s.TLS = &tls
 		}
 	}
-	caVolume := v1alpha1.PostgresTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "ca"}}
+	caVolume := v1alpha1.DatabaseTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "ca"}}
 
 	acceptPG := func(name string, mutate func(*v1alpha1.TsugaPostgresMonitoringSpec)) {
 		pg := newPG(name, mutate)
@@ -193,7 +193,7 @@ var _ = Describe("TsugaPostgresMonitoring schema validation", func() {
 
 	It("rejects a tls volume with two sources", func() {
 		rejectPG("pg-two-sources", "exactly one", secretTLS(v1alpha1.PostgresTLSSpec{
-			Volume: v1alpha1.PostgresTLSVolumeSource{
+			Volume: v1alpha1.DatabaseTLSVolumeSource{
 				Secret:    &corev1.SecretVolumeSource{SecretName: "ca"},
 				ConfigMap: &corev1.ConfigMapVolumeSource{LocalObjectReference: corev1.LocalObjectReference{Name: "ca"}},
 			},

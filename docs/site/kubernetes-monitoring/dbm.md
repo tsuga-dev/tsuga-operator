@@ -1,6 +1,6 @@
 # Database monitoring (DBM)
 
-Use `TsugaPostgresMonitoring` to collect PostgreSQL health and query metrics from an in-cluster or managed database. Each resource creates a dedicated OpenTelemetry collector that connects to the database and forwards metrics to the Tsuga agent. Collection includes connections, locks, table statistics and bloat, replication, WAL, vacuum progress, and top-query statistics.
+Use `TsugaPostgresMonitoring` to collect PostgreSQL health and query metrics from an in-cluster or managed database. Each resource creates a dedicated OpenTelemetry collector that connects to the database and forwards metrics to the Tsuga agent. Collection includes connections, locks, table statistics and bloat, replication, WAL, vacuum progress, and top-query statistics. For MySQL, see [DBM: MySQL](dbm-mysql.md).
 
 ## Prerequisites
 

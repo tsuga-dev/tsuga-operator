@@ -65,7 +65,7 @@ func RenderCustomCollector(name, namespace string, spec v1alpha1.TsugaCollectorS
 			otel[key] = value
 		}
 	}
-	if otel["mode"] == PostgresCollectorSidecar && !podSC && !containerSC {
+	if otel["mode"] == CollectorSidecar && !podSC && !containerSC {
 		moveSecurityContextToContainer(otel)
 	}
 

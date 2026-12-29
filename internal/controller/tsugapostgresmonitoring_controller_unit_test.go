@@ -180,10 +180,10 @@ func TestPostgresClusterConfigEventEnqueuesDependents(t *testing.T) {
 	pg2.Name, pg2.Namespace = "inventory", "warehouse"
 	cl := fake.NewClientBuilder().WithScheme(testScheme(t)).WithObjects(cluster, pg1, pg2).Build()
 	r := &TsugaPostgresMonitoringReconciler{Client: cl}
-	if got := r.clusterConfigToPostgresMonitorings(context.Background(), &v1alpha1.TsugaCollectorConfig{ObjectMeta: metav1.ObjectMeta{Name: "other"}}); len(got) != 0 {
+	if got := r.db().clusterConfigToDependents(context.Background(), &v1alpha1.TsugaCollectorConfig{ObjectMeta: metav1.ObjectMeta{Name: "other"}}); len(got) != 0 {
 		t.Fatalf("unrelated config enqueued %v", got)
 	}
-	got := r.clusterConfigToPostgresMonitorings(context.Background(), cluster)
+	got := r.db().clusterConfigToDependents(context.Background(), cluster)
 	if len(got) != 2 {
 		t.Fatalf("cluster config should enqueue both Postgres monitorings, got %v", got)
 	}
@@ -620,7 +620,7 @@ func TestPostgresConflictLoserRecoversWhenWinnerDeleted(t *testing.T) {
 	if err := cl.Delete(context.Background(), winner); err != nil {
 		t.Fatal(err)
 	}
-	reqs := r.sameServerPostgresMonitorings(context.Background(), winner)
+	reqs := r.db().sameServerDependents(context.Background(), winner)
 	if len(reqs) != 1 || reqs[0].NamespacedName != loserKey {
 		t.Fatalf("deleting the winner should requeue the loser, got %v", reqs)
 	}
@@ -642,7 +642,7 @@ func TestPostgresConflictUpdateHostRequeuesOldRivals(t *testing.T) {
 	onX(&old.Spec)
 	q := workqueue.NewTypedRateLimitingQueue(workqueue.DefaultTypedControllerRateLimiter[reconcile.Request]())
 	defer q.ShutDown()
-	handler.EnqueueRequestsFromMapFunc(r.sameServerPostgresMonitorings).Update(context.Background(),
+	handler.EnqueueRequestsFromMapFunc(r.db().sameServerDependents).Update(context.Background(),
 		event.UpdateEvent{ObjectOld: old, ObjectNew: moved}, q)
 
 	seen := map[types.NamespacedName]bool{}
@@ -669,7 +669,7 @@ func TestPostgresJobFailureMessageMentionsUnmanagedRole(t *testing.T) {
 
 func TestPostgresReconcileSidecarTellsWhichAnnotation(t *testing.T) {
 	pg := newTestPG("manual")
-	pg.Spec.Mode = collection.PostgresCollectorSidecar
+	pg.Spec.Mode = collection.CollectorSidecar
 	cl, r := newPGClient(t, newTestCluster(), pg)
 	reconcilePG(t, r)
 
@@ -686,7 +686,7 @@ func TestPostgresReconcileRequiresTLSSecretOptIn(t *testing.T) {
 	optIn := map[string]string{collection.PostgresCredentialsSecretLabel: "true"}
 	pg := newTestPG("manual")
 	pg.Spec.SSLMode = "verify-full"
-	pg.Spec.TLS = &v1alpha1.PostgresTLSSpec{CAFile: "ca.crt", Volume: v1alpha1.PostgresTLSVolumeSource{
+	pg.Spec.TLS = &v1alpha1.PostgresTLSSpec{CAFile: "ca.crt", Volume: v1alpha1.DatabaseTLSVolumeSource{
 		Projected: &corev1.ProjectedVolumeSource{Sources: []corev1.VolumeProjection{
 			{Secret: &corev1.SecretProjection{LocalObjectReference: corev1.LocalObjectReference{Name: "pg-ca"}}},
 			{Secret: &corev1.SecretProjection{LocalObjectReference: corev1.LocalObjectReference{Name: "app-db-creds"}}},

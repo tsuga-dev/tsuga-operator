@@ -116,6 +116,20 @@ func TestRendersValidateAgainstPinnedOperatorCRDs(t *testing.T) {
 		t.Fatalf("render postgres collector: %v", err)
 	}
 	objs = append(objs, pgCollector)
+	mySpec := ResolveMySQL(v1alpha1.TsugaMySQLMonitoringSpec{
+		Host:    "orders-mysql.orders.svc",
+		SSLMode: "verify-identity",
+		TLS: &v1alpha1.MySQLTLSSpec{
+			Volume: v1alpha1.DatabaseTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "orders-mysql-ca"}},
+			CAFile: "ca.crt",
+		},
+	})
+	myCollector, err := RenderMySQLCollector("orders-db", cfg.CollectorNamespace, mySpec,
+		"", "tsuga-agent-collector."+cfg.CollectorNamespace+".svc.cluster.local:4317")
+	if err != nil {
+		t.Fatalf("render mysql collector: %v", err)
+	}
+	objs = append(objs, myCollector)
 	custom, err := RenderCustomCollector("ndm", cfg.CollectorNamespace,
 		v1alpha1.TsugaCollectorSpec{Collector: &apiextensionsv1.JSON{Raw: []byte(`{
 		  "mode": "deployment",

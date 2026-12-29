@@ -7,6 +7,7 @@ resources:
 - observability_v1alpha1_tsugamonitoring.yaml
 - observability_v1alpha1_slo.yaml
 - observability_v1alpha1_tsugapostgresmonitoring.yaml
+- observability_v1alpha1_tsugamysqlmonitoring.yaml
 - observability_v1alpha1_tsugacollector.yaml
 - observability_v1alpha1_monitorfolder.yaml
 - observability_v1alpha1_dashboardfolder.yaml

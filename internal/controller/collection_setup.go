@@ -39,9 +39,9 @@ import (
 const clusterConfigName = "cluster"
 
 // SetupCollectionControllers wires the telemetry-collection controllers
-// (TsugaCollectorConfig, TsugaPostgresMonitoring and TsugaMonitoring), which
-// translate Tsuga CRs into the OpenTelemetry Operator's
-// OpenTelemetryCollector/Instrumentation resources.
+// (TsugaCollectorConfig, TsugaPostgresMonitoring, TsugaMySQLMonitoring and
+// TsugaMonitoring), which translate Tsuga CRs into the OpenTelemetry
+// Operator's OpenTelemetryCollector/Instrumentation resources.
 //
 // Those CRDs only exist when the OpenTelemetry Operator is installed. So the
 // operator can run on Dashboard/Monitor-only clusters without that dependency,
@@ -82,6 +82,24 @@ func SetupCollectionControllers(mgr ctrl.Manager, log logr.Logger) error {
 		}
 	} else {
 		log.Info("OpenTelemetryCollector CRD not found; disabling the TsugaPostgresMonitoring controller. Install the OpenTelemetry Operator to enable telemetry collection (see README).")
+	}
+
+	// The TsugaMySQLMonitoring CRD ships in this release, so a chart that lags
+	// the image lacks it; registering the controller then would fail cache sync.
+	mysqlCRServed, err := crdServed(mgr.GetRESTMapper(), v1alpha1.GroupVersion.WithKind("TsugaMySQLMonitoring"))
+	if err != nil {
+		return err
+	}
+	if served[collectorGVK] && mysqlCRServed {
+		if err := (&TsugaMySQLMonitoringReconciler{
+			Client:    mgr.GetClient(),
+			APIReader: mgr.GetAPIReader(),
+			Scheme:    mgr.GetScheme(),
+		}).SetupWithManager(mgr); err != nil {
+			return err
+		}
+	} else {
+		log.Info("OpenTelemetryCollector or TsugaMySQLMonitoring CRD not found; disabling the TsugaMySQLMonitoring controller. Install the OpenTelemetry Operator and upgrade the chart CRDs to enable it (see README).")
 	}
 
 	// The TsugaCollector CRD ships in this release, so a chart that lags the

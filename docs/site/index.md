@@ -14,11 +14,11 @@ Collect node metrics, pod logs, and cluster state. Enable application auto-instr
 
 [Set up Kubernetes monitoring →](kubernetes-monitoring/getting-started.md)
 
-### Monitor PostgreSQL
+### Monitor PostgreSQL and MySQL
 
-Collect database health and query metrics from in-cluster or managed PostgreSQL servers. Provision monitoring access automatically or let a DBA manage it.
+Collect database health and query metrics from in-cluster or managed PostgreSQL and MySQL servers. Provision monitoring access automatically or let a DBA manage it.
 
-[Set up database monitoring →](kubernetes-monitoring/dbm.md)
+[Set up PostgreSQL monitoring →](kubernetes-monitoring/dbm.md) · [Set up MySQL monitoring →](kubernetes-monitoring/dbm-mysql.md)
 
 ### Manage dashboards as code
 
@@ -45,6 +45,7 @@ Define event- or time-based SLIs, reliability targets, and alerts in an `SLO` re
 | `TsugaCollectorConfig` | Cluster collection: node agents, a cluster gateway, and optional Prometheus scraping |
 | `TsugaMonitoring` | Application auto-instrumentation in a namespace |
 | `TsugaPostgresMonitoring` | PostgreSQL collection and optional database provisioning |
+| `TsugaMySQLMonitoring` | MySQL collection and optional database provisioning |
 | `Dashboard` | A dashboard in Tsuga |
 | `Monitor` | A monitor in Tsuga |
 | `SLO` | A service-level objective in Tsuga |

@@ -10,9 +10,14 @@ from jsonschema import Draft4Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "docs/site"
+DB_NAME_LIMITS = {
+    "TsugaPostgresMonitoring": ("PostgreSQL", 43),
+    "TsugaMySQLMonitoring": ("MySQL", 40),
+}
 NOTES = {
     "TsugaCollector": "Run a custom OpenTelemetry collector from a native `OpenTelemetryCollector` spec, rendered as `tsuga-<name>`. The toggles add export to the node agent, self-telemetry and default processors without replacing anything the spec defines. Requires TsugaCollectorConfig named `cluster`. Resource names are limited to 36 characters. See the [custom collectors guide](../kubernetes-monitoring/custom-collectors.md).",
     "TsugaPostgresMonitoring": "Monitor one PostgreSQL server through a dedicated collector forwarding to the cluster agent. Requires TsugaCollectorConfig named `cluster`. Use one resource per server: the database role `otel_monitor` is shared. Include `provisioning` explicitly; managed mode requires an admin Secret, while manual mode requires DBA setup. Resource names are limited to 43 characters. See the [DBM guide](../kubernetes-monitoring/dbm.md).",
+    "TsugaMySQLMonitoring": "Monitor one MySQL server through a dedicated collector forwarding to the cluster agent. Requires TsugaCollectorConfig named `cluster`. Use one resource per server: the database user `otel_monitor` is shared. Include `provisioning` explicitly; managed mode requires an admin Secret, while manual mode requires DBA setup. Resource names are limited to 40 characters. See the [MySQL DBM guide](../kubernetes-monitoring/dbm-mysql.md).",
     "SLO": "Manage a native Tsuga SLO with an event- or time-based SLI. Targets must be strictly between 0 and 100; windows are 7, 30, or 90 days. SLI and alert configurations are passed through to Tsuga for validation. Omitting clusterIds selects all clusters; omitting alerts removes alerts. Remote updates recreate alerts with new IDs. See the [SLO guide](../slos/index.md).",
     "Dashboard": "Widget IDs (`spec.graphs[].id`) are required by the Kubernetes schema. Visualization objects pass through to the Tsuga API; Kubernetes does not validate their internal contract. `folderRef` names a DashboardFolder in the same namespace and `folderId` takes precedence; with neither, the dashboard keeps its current folder.",
     "Monitor": "Use `dashboardRef: {name: example-dashboard}` for a Dashboard in the same namespace. If both fields are supplied, `dashboardId` takes precedence. Likewise `folderRef` names a MonitorFolder in the same namespace and `folderId` takes precedence; with neither, the monitor keeps its current folder. Configuration objects pass through to the Tsuga API.",
@@ -214,7 +219,8 @@ def main():
             for error in Draft4Validator(schema).iter_errors(obj):
                 failures.append(f"{path.name}: {list(error.path)}: {error.message}")
             # JSON Schema does not evaluate Kubernetes CEL rules.
-            if obj["kind"] == "TsugaPostgresMonitoring":
+            if obj["kind"] in DB_NAME_LIMITS:
+                engine, limit = DB_NAME_LIMITS[obj["kind"]]
                 provisioning = obj["spec"].get("provisioning")
                 if provisioning is None or (
                     provisioning.get("mode", "managed") == "managed"
@@ -223,9 +229,9 @@ def main():
                     failures.append(
                         f"{path.name}: managed provisioning requires adminSecretRef.name; use explicit manual mode otherwise"
                     )
-                if len(obj["metadata"].get("name", "")) > 43:
+                if len(obj["metadata"].get("name", "")) > limit:
                     failures.append(
-                        f"{path.name}: PostgreSQL resource names must be at most 43 characters"
+                        f"{path.name}: {engine} resource names must be at most {limit} characters"
                     )
             if (
                 obj["kind"] == "TsugaCollector"

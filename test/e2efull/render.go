@@ -1025,11 +1025,8 @@ func renderPostgresTLSFixture(namespace string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		b64 := func(typ string, der []byte) string {
-			return base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: typ, Bytes: der}))
-		}
 		return fmt.Sprintf("{ca.crt: %s, tls.crt: %s, tls.key: %s}",
-			b64("CERTIFICATE", ca.Raw), b64("CERTIFICATE", cert.Raw), b64("PRIVATE KEY", keyDER)), nil
+			pemBase64("CERTIFICATE", ca.Raw), pemBase64("CERTIFICATE", cert.Raw), pemBase64("PRIVATE KEY", keyDER)), nil
 	}
 	serverData, err := tlsData(server, serverKey)
 	if err != nil {
@@ -1099,6 +1096,12 @@ spec:
 `, namespace, postgresTLSHost, serverData, clientData), nil
 }
 
+// pemBase64 PEM-encodes der as typ and base64-encodes the result, as a
+// Secret's data field expects.
+func pemBase64(typ string, der []byte) string {
+	return base64.StdEncoding.EncodeToString(pem.EncodeToMemory(&pem.Block{Type: typ, Bytes: der}))
+}
+
 // issueCert creates a P-256 key and a certificate from tmpl for it, signed by
 // parent, or self-signed when parent is nil.
 func issueCert(tmpl *x509.Certificate, cn string, parent *x509.Certificate,
@@ -1148,6 +1151,172 @@ spec:
     adminSecretRef:
       name: pg-admin
 `, namespace, postgresTLSHost)
+}
+
+// renderMySQLFixture produces the namespace, the labelled admin Secret and a
+// MySQL server (Deployment and Service) for the MySQL tier. The server's
+// auto-generated self-signed certificate is what sslMode required accepts.
+func renderMySQLFixture(namespace string) string {
+	return fmt.Sprintf(`apiVersion: v1
+kind: Namespace
+metadata:
+  name: %[1]s
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-admin
+  namespace: %[1]s
+  labels:
+    observability.tsuga.com/mysql-admin: "true"
+stringData:
+  username: root
+  password: e2e-admin
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: %[1]s
+spec:
+  selector:
+    matchLabels: {app: mysql}
+  template:
+    metadata:
+      labels: {app: mysql}
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: e2e-admin
+          ports:
+            - containerPort: 3306
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: %[1]s
+spec:
+  selector: {app: mysql}
+  ports:
+    - port: 3306
+`, namespace)
+}
+
+// renderMySQLMonitoring produces a managed-mode TsugaMySQLMonitoring with
+// sslMode required for the server renderMySQLFixture deploys in the same
+// namespace.
+func renderMySQLMonitoring(namespace string) string {
+	return fmt.Sprintf(`apiVersion: observability.tsuga.com/v1alpha1
+kind: TsugaMySQLMonitoring
+metadata:
+  name: e2e-mysql
+  namespace: %[1]s
+spec:
+  host: mysql.%[1]s.svc
+  sslMode: required
+  role: otel_monitor
+  provisioning:
+    mode: managed
+    adminSecretRef:
+      name: mysql-admin
+`, namespace)
+}
+
+// mysqlTLSHost is the Service name of the verify-identity MySQL server; its
+// certificate is issued for the in-namespace DNS name.
+const mysqlTLSHost = "mysql-tls"
+
+// renderMySQLTLSFixture produces a MySQL server whose certificate is signed
+// by a fresh CA and names its Service DNS name, the Secret holding the server
+// key pair, the labelled Secret holding only the CA for the collector, and the
+// TsugaMySQLMonitoring that verifies the server with sslMode verify-identity.
+// It reuses the mysql-admin Secret renderMySQLFixture creates.
+func renderMySQLTLSFixture(namespace string) (string, error) {
+	host := mysqlTLSHost + "." + namespace + ".svc"
+	ca, caKey, err := issueCert(&x509.Certificate{IsCA: true, BasicConstraintsValid: true,
+		KeyUsage: x509.KeyUsageCertSign}, "e2e-mysql-ca", nil, nil)
+	if err != nil {
+		return "", err
+	}
+	server, serverKey, err := issueCert(&x509.Certificate{DNSNames: []string{host},
+		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}, host, ca, caKey)
+	if err != nil {
+		return "", err
+	}
+	keyDER, err := x509.MarshalPKCS8PrivateKey(serverKey)
+	if err != nil {
+		return "", err
+	}
+	caPEM := pemBase64("CERTIFICATE", ca.Raw)
+	return fmt.Sprintf(`apiVersion: v1
+kind: Secret
+metadata: {name: mysql-server-tls, namespace: %[1]s}
+data: {ca.crt: %[3]s, tls.crt: %[4]s, tls.key: %[5]s}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-ca
+  namespace: %[1]s
+  labels: {observability.tsuga.com/mysql-credentials: "true"}
+data: {ca.crt: %[3]s}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: %[2]s, namespace: %[1]s}
+spec:
+  selector:
+    matchLabels: {app: %[2]s}
+  template:
+    metadata:
+      labels: {app: %[2]s}
+    spec:
+      # mysqld runs as uid 999 and needs to read the key at mode 0640 (416).
+      securityContext: {fsGroup: 999}
+      containers:
+        - name: mysql
+          image: mysql:8.4
+          args: ["--ssl-ca=/tls/ca.crt", "--ssl-cert=/tls/tls.crt", "--ssl-key=/tls/tls.key"]
+          env:
+            - {name: MYSQL_ROOT_PASSWORD, value: e2e-admin}
+          ports:
+            - containerPort: 3306
+          volumeMounts:
+            - {name: tls, mountPath: /tls, readOnly: true}
+      volumes:
+        - {name: tls, secret: {secretName: mysql-server-tls, defaultMode: 416}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: %[2]s, namespace: %[1]s}
+spec:
+  selector: {app: %[2]s}
+  ports:
+    - port: 3306
+---
+apiVersion: observability.tsuga.com/v1alpha1
+kind: TsugaMySQLMonitoring
+metadata:
+  name: e2e-mysql-verify
+  namespace: %[1]s
+spec:
+  host: %[6]s
+  sslMode: verify-identity
+  role: otel_monitor
+  tls:
+    volume:
+      secret:
+        secretName: mysql-ca
+    caFile: ca.crt
+  provisioning:
+    mode: managed
+    adminSecretRef:
+      name: mysql-admin
+`, namespace, mysqlTLSHost, caPEM, pemBase64("CERTIFICATE", server.Raw), pemBase64("PRIVATE KEY", keyDER), host), nil
 }
 
 // collectorMonitor is one Monitor from the shipped collector-monitors.yaml

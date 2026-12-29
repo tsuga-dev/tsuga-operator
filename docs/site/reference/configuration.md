@@ -62,6 +62,10 @@ Collector images must support the rendered components and emit `container.image.
 
 The dedicated PostgreSQL collector runs as a single-replica Deployment in the database resource namespace. It uses `spec.image` on the `TsugaPostgresMonitoring`, else `cluster.spec.image`, else the agent image default. Resources default to requests of `50m` CPU / `64Mi` memory and limits of `200m` / `256Mi`; set `spec.resources` to replace them (raise the memory limit for servers with many statements in `pg_stat_statements`). Placement comes from `spec.nodeSelector` and `spec.tolerations`. It does not inherit `cluster.spec.resources`, `nodeSelector` or `tolerations`. Managed provisioning uses `postgres:17`, a 600-second Job deadline, and a backoff limit of 3. See [DBM](../kubernetes-monitoring/dbm.md) for credentials, TLS, and readiness behavior.
 
+## MySQL runtime defaults
+
+The dedicated MySQL collector runs as a single-replica Deployment in the database resource namespace. It uses `spec.image` on the `TsugaMySQLMonitoring`, else `cluster.spec.image`, else the agent image default. Resources default to requests of `50m` CPU / `64Mi` memory and limits of `200m` / `256Mi`; set `spec.resources` to replace them. Placement comes from `spec.nodeSelector` and `spec.tolerations`. It does not inherit `cluster.spec.resources`, `nodeSelector` or `tolerations`. Managed provisioning uses `mysql:8.4`, a 600-second Job deadline, and a backoff limit of 3. See [DBM: MySQL](../kubernetes-monitoring/dbm-mysql.md) for credentials, TLS, and readiness behavior.
+
 ## Repository version pins
 
 | Dependency | Repository pin / requirement | Validation |

@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 name="tsuga-pg-setup-test-$$"
 work="$(mktemp -d)"
 cleanup() {
-	docker rm -f "$name" >/dev/null 2>&1 || true
+	docker rm -fv "$name" >/dev/null 2>&1 || true
 	rm -rf "$work"
 }
 trap cleanup EXIT

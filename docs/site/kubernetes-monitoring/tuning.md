@@ -74,7 +74,7 @@ spec:
       httpEndpoint: ${env:MY_POD_IP}:14318
 ```
 
-`TsugaMonitoring` (HTTP) and `TsugaPostgresMonitoring` (gRPC) follow the endpoint you set. Moving `httpEndpoint` updates the `Instrumentation`, but pods already running keep the old endpoint until they restart, so restart the auto-instrumented workloads after moving it.
+`TsugaMonitoring` (HTTP), and `TsugaPostgresMonitoring` and `TsugaMySQLMonitoring` (gRPC), follow the endpoint you set. Moving `httpEndpoint` updates the `Instrumentation`, but pods already running keep the old endpoint until they restart, so restart the auto-instrumented workloads after moving it.
 
 `agent.healthCheckEndpoint` moves the health check, which defaults to `${env:MY_POD_IP}:13133`. An empty string removes the health check extension and the liveness probe derived from it. The same field exists under `gateway`, `prometheus` and `profiling`.
 
@@ -227,7 +227,7 @@ spec:
 The operator stops rendering the node agent, its ServiceAccount and its RBAC. Auto-instrumentation and database monitoring send through the agent, so they stop working:
 
 - Every `TsugaMonitoring` reports `Ready=False` with reason `AgentDisabled`, removes the inject annotations the operator added, and deletes its `Instrumentation`.
-- Every `TsugaPostgresMonitoring` reports `Ready=False` with reason `AgentDisabled` and stops its collector. It keeps its monitor Secret and setup Job, so turning the agent back on reuses the same password.
+- Every `TsugaPostgresMonitoring` and `TsugaMySQLMonitoring` reports `Ready=False` with reason `AgentDisabled` and stops its collector. It keeps its monitor Secret and setup Job, so turning the agent back on reuses the same password.
 
 !!! warning
     Removing the inject annotations rolls out every auto-instrumented workload without instrumentation. Turning the agent back on adds the annotations again and rolls them a second time.

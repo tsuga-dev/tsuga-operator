@@ -80,6 +80,6 @@ A collector with `exportToTsuga: false` sends no metrics of its own, so the moni
 
 - Scrape errors (`otelcol_scraper_errored_metric_points`): noisy on `kubelet_stats` in some environments.
 - Collector pod restarts and OOM kills: alert on them with Kubernetes monitors.
-- The DBM collectors of TsugaPostgresMonitoring: they send no metrics of their own.
+- The DBM collectors of TsugaPostgresMonitoring and TsugaMySQLMonitoring: they send no metrics of their own.
 
 CI validates the file against the Monitor schema. It does not contact Tsuga or check your team ID.

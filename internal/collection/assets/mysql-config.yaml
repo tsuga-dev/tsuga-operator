@@ -1,0 +1,391 @@
+---
+receivers:
+  mysql:
+    endpoint: __MY_CONNECT_HOST__:__MY_PORT__
+    metrics:
+      mysql.client.network.io:
+        enabled: true
+      mysql.commands:
+        enabled: true
+      mysql.connection.count:
+        enabled: true
+      mysql.connection.errors:
+        enabled: true
+      mysql.innodb.data_file.io:
+        enabled: true
+      mysql.innodb.history_list.length:
+        enabled: true
+      mysql.innodb.redo_log.checkpoint.age:
+        enabled: true
+      mysql.innodb.redo_log.lsn.checkpoint:
+        enabled: true
+      mysql.innodb.redo_log.lsn.current:
+        enabled: true
+      mysql.innodb.row_lock.wait.count:
+        enabled: true
+      mysql.innodb.row_lock.wait.duration.avg:
+        enabled: true
+      mysql.innodb.row_lock.wait.duration.max:
+        enabled: true
+      mysql.innodb.transaction.active.count:
+        enabled: true
+      mysql.innodb.transaction.active.duration.max:
+        enabled: true
+      mysql.joins:
+        enabled: true
+      mysql.max_used_connections:
+        enabled: true
+      mysql.query.count:
+        enabled: true
+      mysql.query.slow.count:
+        enabled: true
+      mysql.replica.sql_delay:
+        enabled: true
+      mysql.replica.thread.running:
+        enabled: true
+      mysql.replica.time_behind_source:
+        enabled: true
+      mysql.table_open_cache:
+        enabled: true
+    password: ${env:OTEL_MONITOR_PASSWORD}
+    username: "__MY_USER__"
+  sql_query/mysql_connections:
+    collection_interval: 30s
+    driver: mysql
+    host: "__MY_CONNECT_HOST__"
+    port: __MY_PORT__
+    database: information_schema
+    username: "__MY_USER__"
+    password: ${env:OTEL_MONITOR_PASSWORD}
+    queries:
+      - metrics:
+          - attribute_columns:
+              - db.namespace
+              - db.client.connection.state
+            data_type: gauge
+            metric_name: mysql.client.connection.count
+            unit: "{connection}"
+            value_column: connection_count
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.client.connection.state
+            data_type: gauge
+            metric_name: mysql.client.connection.age
+            unit: s
+            value_column: max_state_age_seconds
+            value_type: int
+        sql: |-
+          SELECT COALESCE(PROCESSLIST_DB, '') AS `db.namespace`,
+            LOWER(PROCESSLIST_COMMAND) AS `db.client.connection.state`,
+            COUNT(*) AS connection_count,
+            MAX(COALESCE(PROCESSLIST_TIME, 0)) AS max_state_age_seconds
+          FROM performance_schema.threads
+          WHERE TYPE = 'FOREGROUND' AND PROCESSLIST_COMMAND IS NOT NULL AND PROCESSLIST_ID <> CONNECTION_ID()
+          GROUP BY `db.namespace`, `db.client.connection.state`
+  sql_query/mysql_idle_trx:
+    collection_interval: 30s
+    driver: mysql
+    host: "__MY_CONNECT_HOST__"
+    port: __MY_PORT__
+    database: information_schema
+    username: "__MY_USER__"
+    password: ${env:OTEL_MONITOR_PASSWORD}
+    queries:
+      - metrics:
+          - attribute_columns:
+              - db.namespace
+            data_type: gauge
+            metric_name: mysql.connection.idle_in_transaction
+            unit: "{connection}"
+            value_column: idle_in_transaction_count
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+            data_type: gauge
+            metric_name: mysql.connection.idle_in_transaction.age
+            unit: s
+            value_column: max_idle_tx_age_seconds
+            value_type: int
+        sql: |-
+          SELECT COALESCE(t.PROCESSLIST_DB, '') AS `db.namespace`,
+            COUNT(*) AS idle_in_transaction_count,
+            MAX(TIMESTAMPDIFF(SECOND, x.trx_started, NOW())) AS max_idle_tx_age_seconds
+          FROM information_schema.INNODB_TRX x
+          JOIN performance_schema.threads t ON t.PROCESSLIST_ID = x.trx_mysql_thread_id
+          WHERE t.PROCESSLIST_COMMAND = 'Sleep'
+          GROUP BY `db.namespace`
+  sql_query/mysql_locks:
+    collection_interval: 30s
+    driver: mysql
+    host: "__MY_CONNECT_HOST__"
+    port: __MY_PORT__
+    database: information_schema
+    username: "__MY_USER__"
+    password: ${env:OTEL_MONITOR_PASSWORD}
+    queries:
+      - metrics:
+          - attribute_columns:
+              - db.mysql.lock.type
+              - db.mysql.lock.mode
+              - db.mysql.lock.status
+            data_type: gauge
+            metric_name: mysql.lock.count
+            unit: "{lock}"
+            value_column: lock_count
+            value_type: int
+        sql: |-
+          SELECT LOCK_TYPE AS `db.mysql.lock.type`,
+            LOCK_MODE AS `db.mysql.lock.mode`,
+            LOCK_STATUS AS `db.mysql.lock.status`,
+            COUNT(*) AS lock_count
+          FROM performance_schema.data_locks
+          GROUP BY LOCK_TYPE, LOCK_MODE, LOCK_STATUS
+      - metrics:
+          - data_type: gauge
+            metric_name: mysql.lock.blocking_queries
+            unit: "{query}"
+            value_column: blocking_count
+            value_type: int
+        sql: |-
+          SELECT COUNT(DISTINCT BLOCKING_ENGINE_TRANSACTION_ID) AS blocking_count
+          FROM performance_schema.data_lock_waits
+  # INNODB_TABLESPACES and INNODB_TABLESTATS need only PROCESS, unlike
+  # information_schema.TABLES, which lists only tables the user can read.
+  # Each partition is its own tablespace, schema/table#p#p0[#sp#...], so rows
+  # are summed per table; a literal # in a name is encoded as @0023.
+  # Both queries keep the 50 largest tables server-wide, as pg_table_stats
+  # keeps 50, ordered by allocated size so they report the same tables.
+  sql_query/mysql_table_stats:
+    collection_interval: 300s
+    driver: mysql
+    host: "__MY_CONNECT_HOST__"
+    port: __MY_PORT__
+    database: information_schema
+    username: "__MY_USER__"
+    password: ${env:OTEL_MONITOR_PASSWORD}
+    queries:
+      - metrics:
+          - attribute_columns:
+              - db.namespace
+              - db.collection.name
+            data_type: gauge
+            metric_name: mysql.table.size.file
+            unit: By
+            value_column: file_size_bytes
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.collection.name
+            data_type: gauge
+            metric_name: mysql.table.size.allocated
+            unit: By
+            value_column: allocated_size_bytes
+            value_type: int
+        sql: |-
+          SELECT SUBSTRING_INDEX(NAME, '/', 1) AS `db.namespace`,
+            SUBSTRING_INDEX(SUBSTRING_INDEX(NAME, '/', -1), '#', 1) AS `db.collection.name`,
+            SUM(FILE_SIZE) AS file_size_bytes,
+            SUM(ALLOCATED_SIZE) AS allocated_size_bytes
+          FROM information_schema.INNODB_TABLESPACES
+          WHERE SPACE_TYPE = 'Single'
+            AND NAME NOT LIKE '%/#sql%'
+            AND SUBSTRING_INDEX(NAME, '/', 1) NOT IN ('mysql', 'sys', 'performance_schema', 'information_schema')
+          GROUP BY `db.namespace`, `db.collection.name`
+          ORDER BY allocated_size_bytes DESC, `db.namespace`, `db.collection.name`
+          LIMIT 50
+      # A separate inner join: INNODB_TABLESTATS lists only tables opened
+      # since the last restart, and a NULL value column fails the row.
+      - metrics:
+          - attribute_columns:
+              - db.namespace
+              - db.collection.name
+            data_type: gauge
+            metric_name: mysql.table.rows.estimated
+            unit: "{row}"
+            value_column: rows_estimated
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.collection.name
+            data_type: gauge
+            metric_name: mysql.table.rows.modified.since.stats
+            unit: "{row}"
+            value_column: rows_modified_since_stats
+            value_type: int
+        sql: |-
+          SELECT SUBSTRING_INDEX(ts.NAME, '/', 1) AS `db.namespace`,
+            SUBSTRING_INDEX(SUBSTRING_INDEX(ts.NAME, '/', -1), '#', 1) AS `db.collection.name`,
+            SUM(st.NUM_ROWS) AS rows_estimated,
+            SUM(st.MODIFIED_COUNTER) AS rows_modified_since_stats
+          FROM information_schema.INNODB_TABLESPACES ts
+          JOIN information_schema.INNODB_TABLESTATS st ON st.NAME = ts.NAME
+          WHERE ts.SPACE_TYPE = 'Single'
+            AND ts.NAME NOT LIKE '%/#sql%'
+            AND SUBSTRING_INDEX(ts.NAME, '/', 1) NOT IN ('mysql', 'sys', 'performance_schema', 'information_schema')
+          GROUP BY `db.namespace`, `db.collection.name`
+          ORDER BY SUM(ts.ALLOCATED_SIZE) DESC, `db.namespace`, `db.collection.name`
+          LIMIT 50
+  # Reads DIGEST and counters only, never statement or sample text, so no
+  # query literal leaves the server. Times are picoseconds, divided to ms.
+  sql_query/mysql_top_queries:
+    collection_interval: 10s
+    driver: mysql
+    host: "__MY_CONNECT_HOST__"
+    port: __MY_PORT__
+    database: information_schema
+    username: "__MY_USER__"
+    password: ${env:OTEL_MONITOR_PASSWORD}
+    queries:
+      - metrics:
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.calls
+            unit: "{query}"
+            value_column: calls
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.rows.sent
+            unit: "{row}"
+            value_column: rows_sent
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.rows.examined
+            unit: "{row}"
+            value_column: rows_examined
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.rows.affected
+            unit: "{row}"
+            value_column: rows_affected
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.exec_time
+            unit: ms
+            value_column: exec_time_ms
+            value_type: double
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.lock_time
+            unit: ms
+            value_column: lock_time_ms
+            value_type: double
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.errors
+            unit: "{error}"
+            value_column: errors
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.no_index_used
+            unit: "{query}"
+            value_column: no_index_used
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.tmp_disk_tables
+            unit: "{table}"
+            value_column: tmp_disk_tables
+            value_type: int
+          - attribute_columns:
+              - db.namespace
+              - db.version
+              - db.mysql.query.digest
+            data_type: gauge
+            metric_name: mysql.query.full_joins
+            unit: "{join}"
+            value_column: full_joins
+            value_type: int
+        sql: |-
+          SELECT COALESCE(SCHEMA_NAME, '') AS `db.namespace`,
+            @@version AS `db.version`,
+            DIGEST AS `db.mysql.query.digest`,
+            COUNT_STAR AS calls,
+            SUM_ROWS_SENT AS rows_sent,
+            SUM_ROWS_EXAMINED AS rows_examined,
+            SUM_ROWS_AFFECTED AS rows_affected,
+            SUM_TIMER_WAIT / 1e9 AS exec_time_ms,
+            SUM_LOCK_TIME / 1e9 AS lock_time_ms,
+            SUM_ERRORS AS errors,
+            SUM_NO_INDEX_USED AS no_index_used,
+            SUM_CREATED_TMP_DISK_TABLES AS tmp_disk_tables,
+            SUM_SELECT_FULL_JOIN AS full_joins
+          FROM performance_schema.events_statements_summary_by_digest
+          WHERE DIGEST IS NOT NULL
+          ORDER BY COUNT_STAR DESC
+          LIMIT 20
+processors:
+  memory_limiter:
+    check_interval: 5s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  resource/mysql:
+    attributes:
+      # Set here so the agent's resource/node insert, which runs on whichever
+      # node received the export, does not stamp an arbitrary node.
+      - key: k8s.node.name
+        value: ${env:K8S_NODE_NAME}
+        action: upsert
+      - key: server.address
+        value: "__MY_HOST__"
+        action: upsert
+      - key: server.port
+        value: __MY_PORT__
+        action: upsert
+exporters:
+  otlp:
+    compression: gzip
+    endpoint: __AGENT_ENDPOINT__
+    tls:
+      insecure: true
+    sending_queue:
+      batch:
+        min_size: 5000
+        max_size: 5000
+service:
+  pipelines:
+    metrics:
+      exporters:
+        - otlp
+      processors:
+        - memory_limiter
+        - resource/mysql
+      receivers:
+        - mysql
+        - sql_query/mysql_top_queries
+        - sql_query/mysql_table_stats
+        - sql_query/mysql_connections
+        - sql_query/mysql_locks
+        - sql_query/mysql_idle_trx

@@ -144,6 +144,7 @@ var _ = Describe("tsuga-operator", Ordered, ContinueOnFailure, func() {
 	tierANodeLocalSpecs()
 	tierBSpecs()
 	tierPostgresSpecs()
+	tierMySQLSpecs()
 })
 
 var _ = AfterEach(func() {

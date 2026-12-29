@@ -11,6 +11,7 @@ The [OpenTelemetry Operator](https://opentelemetry.io/docs/platforms/kubernetes/
 | [Getting started](getting-started.md) | Credentials, node agents, and cluster collection |
 | [Auto-instrumentation](auto-instrumentation.md) | Instrumentation for selected applications or a whole namespace |
 | [DBM](dbm.md) | Monitor PostgreSQL with managed or manual database provisioning |
+| [DBM: MySQL](dbm-mysql.md) | Monitor MySQL with managed or manual database provisioning |
 | [Prometheus scraping](prometheus.md) | Metrics collection from annotated pods, with optional target allocation |
 | [Tuning](tuning.md) | Cost levers, GKE Autopilot, kubelet certificates, OTLP ports, extra attributes, and turning the agent off |
 | [Other backends](other-backends.md) | Extra exporters, per-signal routing, Tsuga export off per collector, Tsuga-less installs, encoding and compression |

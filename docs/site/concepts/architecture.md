@@ -12,7 +12,7 @@ Kubernetes API ──► Tsuga operator
                        │
                        ├─ Dashboard / Monitor / SLO ──► Tsuga management API
                        │
-                       └─ TsugaCollectorConfig / TsugaMonitoring / TsugaPostgresMonitoring
+                       └─ TsugaCollectorConfig / TsugaMonitoring / TsugaPostgresMonitoring / TsugaMySQLMonitoring
                                       │
                                       ▼
                           OpenTelemetry custom resources
@@ -36,12 +36,13 @@ The Tsuga operator does not run collectors itself. The upstream OpenTelemetry Op
 | `tsuga-scraper-ta` | TargetAllocator, optional | Distribute scrape targets across scraper replicas |
 | `tsuga-profiler` | DaemonSet, optional | eBPF CPU profiles from every process on the node |
 | `<name>-pg` | Deployment, optional | PostgreSQL metrics forwarded to the agent over OTLP/gRPC port 4317 |
+| `<name>-mysql` | Deployment, optional | MySQL metrics forwarded to the agent over OTLP/gRPC port 4317 |
 
 The agent, gateway, scraper, and profiler each export to the configured Tsuga OTLP endpoint. The gateway is a cluster-data collector, not an intermediate hop for all agent traffic. Auto-instrumented applications export to the agent's cluster Service on port 4318.
 
 ## Resource scope
 
-`Dashboard`, `Monitor`, `SLO`, `TsugaMonitoring`, and `TsugaPostgresMonitoring` are namespaced. A Monitor's Dashboard reference cannot cross namespaces. `TsugaCollectorConfig` is cluster-scoped and places generated collectors in `spec.collectorNamespace` (default `tsuga-operator-system`).
+`Dashboard`, `Monitor`, `SLO`, `TsugaMonitoring`, `TsugaPostgresMonitoring`, and `TsugaMySQLMonitoring` are namespaced. A Monitor's Dashboard reference cannot cross namespaces. `TsugaCollectorConfig` is cluster-scoped and places generated collectors in `spec.collectorNamespace` (default `tsuga-operator-system`).
 
 Use one cluster config named `cluster` and one `TsugaMonitoring` resource per namespace. The CRD rejects any other name, because the monitoring controller looks up `cluster` by name and fixed child names make multiple cluster configs unsafe to combine.
 

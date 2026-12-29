@@ -49,4 +49,4 @@ kubectl delete -f install.yaml
 
 That installer contains the operator namespace and CRDs. Deleting a namespace removes its other contents too; deleting a CRD removes all instances. Confirm cleanup and namespace contents first. For source installations, `make undeploy` removes the deployed bundle and `make uninstall` removes CRDs; review the rendered resources before using either.
 
-For PostgreSQL, delete `TsugaPostgresMonitoring` resources before removing the shared cluster collection config. Database objects remain after Kubernetes cleanup; see [DBM cleanup](../kubernetes-monitoring/dbm.md#permissions-and-cleanup).
+For PostgreSQL and MySQL, delete `TsugaPostgresMonitoring` and `TsugaMySQLMonitoring` resources before removing the shared cluster collection config. Database objects remain after Kubernetes cleanup; see [PostgreSQL cleanup](../kubernetes-monitoring/dbm.md#permissions-and-cleanup) and [MySQL cleanup](../kubernetes-monitoring/dbm-mysql.md#permissions-and-cleanup).

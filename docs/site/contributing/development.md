@@ -60,13 +60,13 @@ Use an isolated environment for end-to-end tests. Consult [test/e2e](https://git
 
 ## Full end-to-end suite
 
-`test/e2efull` exercises dashboards, monitors, SLOs, cluster collection, application instrumentation, and Postgres monitoring against Kind and a real Tsuga organization. Use a dedicated test organization: the suite creates remote objects and sends telemetry that remains until retention expires. It runs locally, outside CI, and a full run takes up to two hours.
+`test/e2efull` exercises dashboards, monitors, SLOs, cluster collection, application instrumentation, Postgres monitoring, and MySQL monitoring against Kind and a real Tsuga organization. Use a dedicated test organization: the suite creates remote objects and sends telemetry that remains until retention expires. It runs locally, outside CI, and a full run takes up to two hours.
 
 Install Docker, Kind, kubectl, and Tsuga CLI v1.3.0 or newer. Put `TSUGA_E2E_API_TOKEN`, `TSUGA_E2E_OTLP_ENDPOINT`, `TSUGA_E2E_INGESTION_KEY`, and `TSUGA_E2E_CLUSTER_ID` in the repository's gitignored `.env` file, which the Makefile loads, or export them in your environment. `TSUGA_E2E_BASE_URL` optionally selects a different API endpoint for the operator. `E2E_INGEST_TIMEOUT` (default `180s`) bounds each wait for data in Tsuga, and `E2E_WRITE_INTERVAL` (default `30s`) paces Tsuga writes; set it to `0s` for an organisation that does not throttle.
 
 ```sh
 make test-e2e-full
-# Or select specs by label: tier-a, kitchen-sink, service-account, conflicting-tuning, tier-b, tier-c, slo, postgres
+# Or select specs by label: tier-a, kitchen-sink, service-account, conflicting-tuning, tier-b, tier-c, slo, postgres, mysql
 make test-e2e-full LABEL=tier-a
 # Kitchen-sink absence checks compare against Tier A's baseline, so focus both:
 make test-e2e-full FOCUS='s00|kitchen sink'

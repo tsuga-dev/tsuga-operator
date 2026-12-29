@@ -1,0 +1,18 @@
+---
+apiVersion: observability.tsuga.com/v1alpha1
+kind: TsugaMySQLMonitoring
+metadata:
+  name: orders-db
+  namespace: orders
+spec:
+  host: orders-mysql.orders.svc
+  sslMode: verify-identity
+  tls:
+    volume:
+      secret:
+        secretName: orders-mysql-ca
+    caFile: ca.crt
+  provisioning:
+    mode: managed
+    adminSecretRef:
+      name: orders-mysql-admin

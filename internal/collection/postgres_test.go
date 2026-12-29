@@ -56,7 +56,7 @@ func renderPG(t *testing.T, sslMode string) *unstructured.Unstructured {
 
 func TestResolvePostgresFillsDefaults(t *testing.T) {
 	got := ResolvePostgres(v1alpha1.TsugaPostgresMonitoringSpec{Host: "h"})
-	if got.Port != 5432 || got.Database != "postgres" || got.SSLMode != "require" || got.Provisioning.Mode != PostgresModeManaged || got.Role != "otel_monitor" {
+	if got.Port != 5432 || got.Database != "postgres" || got.SSLMode != "require" || got.Provisioning.Mode != ProvisioningManaged || got.Role != "otel_monitor" {
 		t.Fatalf("defaults not applied: %+v", got)
 	}
 }
@@ -407,8 +407,8 @@ func renderPGSpec(t *testing.T, spec v1alpha1.TsugaPostgresMonitoringSpec) *unst
 	return obj
 }
 
-func tlsSecretVolume() v1alpha1.PostgresTLSVolumeSource {
-	return v1alpha1.PostgresTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "pg-certs"}}
+func tlsSecretVolume() v1alpha1.DatabaseTLSVolumeSource {
+	return v1alpha1.DatabaseTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "pg-certs"}}
 }
 
 func receiverTLS(t *testing.T, obj *unstructured.Unstructured) map[string]interface{} {
@@ -549,7 +549,7 @@ func TestRenderPostgresCollectorKeepsUserDefaultMode(t *testing.T) {
 	mode := int32(0o400)
 	spec := pgSpec("require")
 	spec.TLS = &v1alpha1.PostgresTLSSpec{
-		Volume:   v1alpha1.PostgresTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "pg-certs", DefaultMode: &mode}},
+		Volume:   v1alpha1.DatabaseTLSVolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: "pg-certs", DefaultMode: &mode}},
 		CertFile: "tls.crt", KeyFile: "tls.key",
 	}
 	obj := renderPGSpec(t, spec)
@@ -675,12 +675,12 @@ func TestDumpPostgresSetupScript(t *testing.T) {
 
 func TestRenderPostgresCollectorSidecar(t *testing.T) {
 	spec := pgSpec("disable")
-	spec.Mode = PostgresCollectorSidecar
+	spec.Mode = CollectorSidecar
 	obj, err := RenderPostgresCollector("orders-db", "orders", spec, "", testAgentEndpoint)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mode, _, _ := unstructuredString(obj, "spec", "mode"); mode != PostgresCollectorSidecar {
+	if mode, _, _ := unstructuredString(obj, "spec", "mode"); mode != CollectorSidecar {
 		t.Fatalf("mode = %q", mode)
 	}
 	if _, found, _ := unstructured.NestedFieldNoCopy(obj.Object, "spec", "replicas"); found {

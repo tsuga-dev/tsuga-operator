@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `TsugaMySQLMonitoring` (short name `tsmy`) monitors one MySQL server through a dedicated collector forwarding to the cluster agent, with managed or manual provisioning, `sslMode: required` or `verify-identity` with `spec.tls.caFile`, `spec.role`, `spec.passwordSecretRef`, `mode: sidecar`, and `image`, `resources`, `nodeSelector`, `tolerations`, `extraExtensions` and `serviceExtensions` for its collector. It supports MySQL 8.0.30 and later and 8.4, including RDS, Aurora MySQL 3.05 and later, Cloud SQL and Azure Flexible Server. The monitoring user gets `PROCESS`, `REPLICATION CLIENT` and `SELECT ON performance_schema.*`, which exposes statement text to that user; the collector reads only digests and counters. See [DBM: MySQL](docs/site/kubernetes-monitoring/dbm-mysql.md).
+
+### Upgrade notes
+
+- Ship the `TsugaMySQLMonitoring` CRD and the manager ClusterRole rules for `tsugamysqlmonitorings` (with `/status` and `/finalizers`) with this image. The operator skips the MySQL controller when the CRD is absent, so with an older chart the new kind is not reconciled and no error is shown. The CRD is checked only at startup, so restart the operator after applying it later.
+
 ### Changed
 
 - Upgraded `softprops/action-gh-release` from `v3.1.0` to `v3.1.1`.
