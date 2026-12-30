@@ -177,7 +177,7 @@ func tierBSpecs() {
 				}, crTimeout, 5*time.Second).Should(ContainSubstring(injectedContainer(language)),
 					"the OTel Operator should have injected its agent container")
 
-				// ponytail: the spike on kind/arm64 (Docker Desktop) injected
+				// The spike on kind/arm64 (Docker Desktop) injected
 				// nginx but the pod never starts: the OTel Operator's
 				// autoinstrumentation-apache-httpd:1.0.4 image, which carries the
 				// nginx module, is published for amd64 only ("no match for

@@ -107,7 +107,7 @@ func (r *dbReconciler[T]) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 	}
 	secretCreated := false
 	if target.PasswordSecretRef == nil {
-		// ponytail: Create on every reconcile; on AlreadyExists, createIfAbsent
+		// Create on every reconcile; on AlreadyExists, createIfAbsent
 		// checks ownership with a metadata-only Get. RBAC cannot scope get to
 		// metadata, so the manager holds cluster-wide Secret get for this.
 		var err error
@@ -131,7 +131,7 @@ func (r *dbReconciler[T]) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		// A new monitor Secret means a new password. A Job that already ran set
 		// the old one, so it is deleted and recreated to run ALTER USER again.
 		//
-		// ponytail: a crash or a failed Delete between the Secret Create and
+		// A crash or a failed Delete between the Secret Create and
 		// this Delete still drops the re-run; recovery is deleting the
 		// Secret again. A durable rotation marker closes it if that ever
 		// bites.
