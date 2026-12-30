@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Upgraded `github.com/onsi/gomega` from `v1.47.4` to `v1.47.5`.
+
 ## [0.9.0] - 2026-12-29
 
 ### Added
