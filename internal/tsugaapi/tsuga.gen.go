@@ -1288,10 +1288,13 @@ type MonitorFolder struct {
 	} `json:"tags,omitempty"`
 }
 
-// MonitorFolderWithMonitorCount Folder used to organize monitors into a two-level hierarchy, including the number of readable monitors in it and its readable subfolders.
+// MonitorFolderWithMonitorCount Monitor folder with separate counts for readable monitors and readable direct subfolders. The monitor count includes monitors in readable subfolders.
 //
-// Examples: {"id":"123-456-abc","monitorCount":10,"name":"Platform","owner":"team-123-abc","tags":[{"key":"team","value":"platform"}]}
+// Examples: {"folderCount":2,"id":"123-456-abc","monitorCount":10,"name":"Platform","owner":"team-123-abc","tags":[{"key":"team","value":"platform"}]}
 type MonitorFolderWithMonitorCount struct {
+	// FolderCount Number of folders nested directly under this folder that the caller can read.
+	FolderCount float32 `json:"folderCount"`
+
 	// Id Tsuga-generated monitor folder ID assigned when the folder is created. Use it as monitor `folderId` or child-folder `parentFolderId`.
 	Id string `json:"id"`
 
@@ -2580,13 +2583,13 @@ type ClientInterface interface {
 	// QueryMonitorFoldersWithBody performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	QueryMonitorFoldersWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// QueryMonitorFolders performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	QueryMonitorFolders(ctx context.Context, body QueryMonitorFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteMonitorFolder performs a DELETE /v1/monitor-folders/{id} (the `DeleteMonitorFolder` operationId) request.
@@ -2996,7 +2999,7 @@ func (c *Client) CreateMonitorFolder(ctx context.Context, body CreateMonitorFold
 // QueryMonitorFoldersWithBody performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request,
 // with any type of body and a specified content type.
 //
-// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 func (c *Client) QueryMonitorFoldersWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueryMonitorFoldersRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -3012,7 +3015,7 @@ func (c *Client) QueryMonitorFoldersWithBody(ctx context.Context, contentType st
 // QueryMonitorFolders performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 func (c *Client) QueryMonitorFolders(ctx context.Context, body QueryMonitorFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueryMonitorFoldersRequest(c.Server, body)
 	if err != nil {
@@ -4580,7 +4583,7 @@ type ClientWithResponsesInterface interface {
 	// QueryMonitorFoldersWithBodyWithResponse performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	QueryMonitorFoldersWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryMonitorFoldersHTTPResponse, error)
@@ -4588,7 +4591,7 @@ type ClientWithResponsesInterface interface {
 	// QueryMonitorFoldersWithResponse performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	QueryMonitorFoldersWithResponse(ctx context.Context, body QueryMonitorFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryMonitorFoldersHTTPResponse, error)
 
 	// DeleteMonitorFolderWithResponse performs a DELETE /v1/monitor-folders/{id} (the `DeleteMonitorFolder` operationId) request.
@@ -6952,7 +6955,7 @@ func (c *ClientWithResponses) CreateMonitorFolderWithResponse(ctx context.Contex
 // QueryMonitorFoldersWithBodyWithResponse performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request,
 // with any type of body and a specified content type.
 //
-// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) QueryMonitorFoldersWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryMonitorFoldersHTTPResponse, error) {
@@ -6966,7 +6969,7 @@ func (c *ClientWithResponses) QueryMonitorFoldersWithBodyWithResponse(ctx contex
 // QueryMonitorFoldersWithResponse performs a POST /v1/monitor-folders/query (the `QueryMonitorFolders` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with the number of readable monitors in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches monitor folders by owning team, name or ID substring, tags or parent folder, with counts of readable monitors and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 func (c *ClientWithResponses) QueryMonitorFoldersWithResponse(ctx context.Context, body QueryMonitorFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryMonitorFoldersHTTPResponse, error) {
 	rsp, err := c.QueryMonitorFolders(ctx, body, reqEditors...)
 	if err != nil {
