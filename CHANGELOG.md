@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Upgraded `github.com/onsi/gomega` from `v1.47.4` to `v1.47.5`.
+- Upgraded `github.com/onsi/ginkgo/v2` from `v2.40.1` to `v2.40.3`.
 
 ## [0.9.0] - 2026-12-29
 
