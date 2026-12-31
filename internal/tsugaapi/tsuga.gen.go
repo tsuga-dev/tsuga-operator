@@ -1046,12 +1046,15 @@ type DashboardFolder struct {
 	} `json:"tags,omitempty"`
 }
 
-// DashboardFolderWithDashboardCount Folder used to organize dashboards into a two-level hierarchy, including the number of readable dashboards in it and its readable subfolders.
+// DashboardFolderWithDashboardCount Dashboard folder with separate counts for readable dashboards and readable direct subfolders. The dashboard count includes dashboards in readable subfolders.
 //
-// Examples: {"dashboardCount":10,"id":"123-456-abc","name":"Platform","owner":"team-123-abc","tags":[{"key":"team","value":"platform"}]}
+// Examples: {"dashboardCount":10,"folderCount":2,"id":"123-456-abc","name":"Platform","owner":"team-123-abc","tags":[{"key":"team","value":"platform"}]}
 type DashboardFolderWithDashboardCount struct {
 	// DashboardCount Number of dashboards in this folder and its readable subfolders that the caller can read. Returned only by folder list responses; callers without dashboard read access see 0.
 	DashboardCount float32 `json:"dashboardCount"`
+
+	// FolderCount Number of folders nested directly under this folder that the caller can read.
+	FolderCount float32 `json:"folderCount"`
 
 	// Id Tsuga-generated dashboard folder ID assigned when the folder is created. Use it as dashboard `folderId` or child-folder `parentFolderId`.
 	Id string `json:"id"`
@@ -2491,13 +2494,13 @@ type ClientInterface interface {
 	// QueryDashboardFoldersWithBody performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	QueryDashboardFoldersWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// QueryDashboardFolders performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	QueryDashboardFolders(ctx context.Context, body QueryDashboardFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteDashboardFolder performs a DELETE /v1/dashboard-folders/{id} (the `DeleteDashboardFolder` operationId) request.
@@ -2747,7 +2750,7 @@ func (c *Client) CreateDashboardFolder(ctx context.Context, body CreateDashboard
 // QueryDashboardFoldersWithBody performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request,
 // with any type of body and a specified content type.
 //
-// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 func (c *Client) QueryDashboardFoldersWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueryDashboardFoldersRequestWithBody(c.Server, contentType, body)
 	if err != nil {
@@ -2763,7 +2766,7 @@ func (c *Client) QueryDashboardFoldersWithBody(ctx context.Context, contentType 
 // QueryDashboardFolders performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 func (c *Client) QueryDashboardFolders(ctx context.Context, body QueryDashboardFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewQueryDashboardFoldersRequest(c.Server, body)
 	if err != nil {
@@ -4471,7 +4474,7 @@ type ClientWithResponsesInterface interface {
 	// QueryDashboardFoldersWithBodyWithResponse performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	QueryDashboardFoldersWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryDashboardFoldersHTTPResponse, error)
@@ -4479,7 +4482,7 @@ type ClientWithResponsesInterface interface {
 	// QueryDashboardFoldersWithResponse performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+	// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 	QueryDashboardFoldersWithResponse(ctx context.Context, body QueryDashboardFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryDashboardFoldersHTTPResponse, error)
 
 	// DeleteDashboardFolderWithResponse performs a DELETE /v1/dashboard-folders/{id} (the `DeleteDashboardFolder` operationId) request.
@@ -6747,7 +6750,7 @@ func (c *ClientWithResponses) CreateDashboardFolderWithResponse(ctx context.Cont
 // QueryDashboardFoldersWithBodyWithResponse performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request,
 // with any type of body and a specified content type.
 //
-// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) QueryDashboardFoldersWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryDashboardFoldersHTTPResponse, error) {
@@ -6761,7 +6764,7 @@ func (c *ClientWithResponses) QueryDashboardFoldersWithBodyWithResponse(ctx cont
 // QueryDashboardFoldersWithResponse performs a POST /v1/dashboard-folders/query (the `QueryDashboardFolders` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with the number of readable dashboards in each folder and its readable subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
+// Lists or searches dashboard folders by owning team, name or ID substring, tags or parent folder, with counts of readable dashboards and direct subfolders. Returns every folder unless `parentFolderId` is set: a folder ID selects its children, null only top-level folders. Most recently updated first unless `sort` is set.
 func (c *ClientWithResponses) QueryDashboardFoldersWithResponse(ctx context.Context, body QueryDashboardFoldersJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryDashboardFoldersHTTPResponse, error) {
 	rsp, err := c.QueryDashboardFolders(ctx, body, reqEditors...)
 	if err != nil {
